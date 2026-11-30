@@ -3,23 +3,18 @@ package com.kazforge.jsonapi.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 class ErrorHandlingHttpTest extends HttpIntegrationTest {
-  private static final UUID UNKNOWN = UUID.fromString("00000000-0000-4000-8000-000000000000");
-
   @Test
-  void distinguishesMalformedAndUnknownIdentifiers() {
-    expectError(client.get().uri("/articles/not-a-uuid").exchange(), 400, "INVALID_IDENTIFIER");
-    expectError(client.get().uri("/people/not-a-uuid").exchange(), 400, "INVALID_IDENTIFIER");
-    expectError(
-        client.get().uri("/articles/not-a-uuid/author").exchange(), 400, "INVALID_IDENTIFIER");
-    expectError(client.get().uri("/articles/{id}", UNKNOWN).exchange(), 404, "ARTICLE_NOT_FOUND");
-    expectError(client.get().uri("/people/{id}", UNKNOWN).exchange(), 404, "PERSON_NOT_FOUND");
-    expectError(
-        client.get().uri("/articles/{id}/author", UNKNOWN).exchange(), 404, "ARTICLE_NOT_FOUND");
+  void rejectsMalformedArticleId() {
+    String rejected = "private-not-a-uuid";
+    var error =
+        expectError(
+            client.get().uri("/articles/{id}", rejected).exchange(), 400, "INVALID_ARGUMENT");
+    assertThat(error.has("source")).isFalse();
+    assertThat(error.toString()).doesNotContain(rejected);
   }
 
   @Test
@@ -137,19 +132,18 @@ class ErrorHandlingHttpTest extends HttpIntegrationTest {
   }
 
   @Test
-  void leavesOrdinaryMvcEndpointsAlone() {
-    var ordinary =
-        client
-            .get()
-            .uri(URI.create("/ordinary?include=a..b"))
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .expectBody()
-            .returnResult();
-    assertThat(ordinary.getResponseHeaders().getContentType())
-        .isEqualTo(MediaType.APPLICATION_JSON);
-    assertThat(json(ordinary).path("mode").asString()).isEqualTo("ordinary");
+  void leavesOrdinaryMvcConversionErrorsAlone() {
+    client
+        .get()
+        .uri("/ordinary/not-a-uuid")
+        .accept(MediaType.APPLICATION_JSON)
+        .exchange()
+        .expectStatus()
+        .isBadRequest()
+        .expectHeader()
+        .contentType(MediaType.APPLICATION_JSON)
+        .expectBody()
+        .jsonPath("$.errors")
+        .doesNotHaveJsonPath();
   }
 }

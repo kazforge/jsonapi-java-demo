@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,33 +54,32 @@ public class ArticleController {
   }
 
   @GetMapping("/{id}")
-  public ArticleResource get(@PathVariable("id") String id, JsonApiRequestContext context) {
-    return articles.get(RequestIdentifiers.toUuid(id), context.representationSelection());
+  public ArticleResource get(@PathVariable("id") UUID id, JsonApiRequestContext context) {
+    return articles.get(id, context.representationSelection());
   }
 
   @PatchMapping("/{id}")
   @JsonApiPatchTarget(ArticleResource.TYPE)
   public ArticleResource update(
-      @PathVariable("id") String id,
+      @PathVariable("id") UUID id,
       @Valid @RequestBody ArticlePatchRequest request,
       JsonApiRequestContext context) {
-    return articles.update(
-        RequestIdentifiers.toUuid(id), request, context.representationSelection());
+    return articles.update(id, request, context.representationSelection());
   }
 
   @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(@PathVariable("id") String id) {
-    articles.delete(RequestIdentifiers.toUuid(id));
+  public ResponseEntity<Void> delete(@PathVariable("id") UUID id) {
+    articles.delete(id);
     return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/{id}/author")
-  public JsonApiNullableResponse<PersonResource> author(@PathVariable("id") String id) {
-    return JsonApiNullableResponse.of(articles.author(RequestIdentifiers.toUuid(id)));
+  public JsonApiNullableResponse<PersonResource> author(@PathVariable("id") UUID id) {
+    return JsonApiNullableResponse.of(articles.author(id));
   }
 
   @GetMapping("/{id}/reviewers")
-  public List<PersonResource> reviewers(@PathVariable("id") String id) {
-    return articles.reviewers(RequestIdentifiers.toUuid(id));
+  public List<PersonResource> reviewers(@PathVariable("id") UUID id) {
+    return articles.reviewers(id);
   }
 }

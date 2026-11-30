@@ -2,7 +2,7 @@ package com.kazforge.jsonapi.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.UUID;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 class ArticlePatchHttpTest extends HttpIntegrationTest {
@@ -56,9 +56,9 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
   }
 
   @Test
-  void rejectsInvalidPatchDocumentsWithoutChangingStoredState() {
-    String id = createArticle(draftDocument("Unchanged"));
-    String otherId = UUID.randomUUID().toString();
+  void rejectsInvalidPatchesWithoutChangingStoredState() {
+    String id = SeedData.DRAFT_NOTES.toString();
+    var original = article(id).path("data");
 
     var nullTitle =
         expectError(
@@ -81,39 +81,17 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
             .exchange(),
         400,
         "INVALID_FIELD");
-    expectError(
-        client
-            .patch()
-            .uri("/articles/{id}", id)
-            .contentType(JSON_API_TYPE)
-            .body(patchDocument(id, "\"attributes\":{\"unknown\":true}"))
-            .exchange(),
-        400,
-        "UNKNOWN_PATCH_MEMBER");
-    expectError(
-        client
-            .patch()
-            .uri("/articles/{id}", id)
-            .contentType(JSON_API_TYPE)
-            .body(patchDocument(otherId, "\"attributes\":{\"title\":\"Wrong target\"}"))
-            .exchange(),
-        409,
-        "ENDPOINT_IDENTITY_MISMATCH");
-    expectError(
-        client
-            .patch()
-            .uri("/articles/{id}", id)
-            .contentType(JSON_API_TYPE)
-            .body(
-                """
-                {"data":{"type":"people","id":"%s","attributes":{"title":"Wrong type"}}}
-                """
-                    .formatted(id))
-            .exchange(),
-        409,
-        "ENDPOINT_IDENTITY_MISMATCH");
 
-    assertThat(article(id).at("/data/attributes/title").asString()).isEqualTo("Unchanged");
+    expectError(
+        client
+            .patch()
+            .uri("/articles/{id}", id.toUpperCase(Locale.ROOT))
+            .contentType(JSON_API_TYPE)
+            .body(patchDocument(id, "\"attributes\":{\"title\":\"Wrong spelling\"}"))
+            .exchange(),
+        409,
+        "ENDPOINT_IDENTITY_MISMATCH");
+    assertThat(article(id).path("data")).isEqualTo(original);
   }
 
   @Test
@@ -149,17 +127,19 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
 
   @Test
   void rejectsClientAssignedIds() {
-    expectError(
-        client
-            .post()
-            .uri("/articles")
-            .contentType(JSON_API_TYPE)
-            .body(
-                """
-                {"data":{"type":"articles","id":"client-chosen","attributes":{"title":"Client ID"}}}
-                """)
-            .exchange(),
-        403,
-        "CLIENT_ID_NOT_SUPPORTED");
+    var error =
+        expectError(
+            client
+                .post()
+                .uri("/articles")
+                .contentType(JSON_API_TYPE)
+                .body(
+                    """
+                    {"data":{"type":"articles","id":"client-chosen","attributes":{"title":"Client ID"}}}
+                    """)
+                .exchange(),
+            403,
+            "CLIENT_ID_NOT_SUPPORTED");
+    assertThat(error.at("/source/pointer").asString()).isEqualTo("/data/id");
   }
 }

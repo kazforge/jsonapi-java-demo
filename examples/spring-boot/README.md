@@ -1,7 +1,7 @@
 # Spring Boot reference application
 
 A runnable Article/Person publishing API that consumes the released
-`com.kazforge:jsonapi-java-spring-boot-starter` **0.8.0** from Maven Central.
+`com.kazforge:jsonapi-java-spring-boot-starter` **0.9.0** from Maven Central.
 Core **0.6.0**, Spring Framework 7.0.11 and Jackson 3.1.8 arrive through the
 starter and the Spring Boot 4.1.3 BOM.
 
@@ -65,15 +65,14 @@ Compose file, so `docker compose up -d --wait` works when run from here.
 Relationship mutations return `204`. Adding existing reviewers and removing
 absent reviewers are idempotent. Removing linkage never deletes people.
 
-- IDs are server-generated UUIDs. The JSON:API `id` stays a string on the wire; it
-  is parsed at the controller boundary. A malformed UUID is `400`, while a valid
-  but unknown UUID is `404`.
+- IDs are server-generated UUID strings. Client-assigned IDs return `403`
+  with the pointer `/data/id`.
 - `title` is required (maximum 200 characters), `body` is nullable and `status`
   defaults to `DRAFT`. A published article requires an author; publishing without
   one, or clearing the author while published, returns `409`.
-- Resource PATCH requires the addressed type and ID. Omitted members stay
-  unchanged, explicit `null` clears `body` or `author`, and supplied values
-  replace. Sending `reviewers: []` removes all reviewers.
+- Resource PATCH requires the addressed type and an exact, case-sensitive ID
+  match. Omit members to leave them unchanged. Use `null` to clear `body` or
+  `author`, and `[]` to clear reviewers.
 - `GET /articles` accepts `filter[status]`, `sort=title,-status` and
   `page[number]`/`page[size]` (default 1/20, maximum 100). Sorting always breaks
   ties by ID. `meta.total` counts matches and page links preserve the rest of the
@@ -81,10 +80,8 @@ absent reviewers are idempotent. Removing linkage never deletes people.
 - `include=author,reviewers` is explicitly allowed. `fields[articles]` and
   `fields[people]` apply sparse fieldsets. Relationship linkage endpoints return
   identifiers; related-resource endpoints return complete people.
-- `GET /articles/{id}/author` returns `200 {"data":null}` when there is no author
-  through `JsonApiNullableResponse<PersonResource>`; a missing article remains
-  `404`. Sparse fieldsets and includes are validated against the declared person
-  type in both cases.
+- `GET /articles/{id}/author` returns `200 {"data":null}` for an article with no
+  author and `404` for a missing article.
 
 Linkage values that are not included are written without attributes; included
 people carry `name`. This keeps unrelated people out of the response and
@@ -96,12 +93,7 @@ deduplicates included resources.
 ./gradlew :examples:spring-boot:test
 ```
 
-The tests start Boot on a random port and one PostgreSQL 17 Testcontainer through
-a shared context initializer. Five focused classes cover the lifecycle, PATCH
-presence semantics, relationship mutations, query/representation selection and
-safe errors. They use the standard Spring `RestTestClient` and real HTTP; no mocks.
-Created fixtures are deleted after each test so the seeded data stays
-deterministic.
+The HTTP tests use PostgreSQL 17 through Testcontainers and require Docker.
 
-Library guide: [Spring 0.8.0](https://jsonapi.kazforge.com/spring/0.8.0/) ·
+Library guide: [Spring 0.9.0](https://jsonapi.kazforge.com/spring/0.9.0/) ·
 [Core 0.6.0](https://jsonapi.kazforge.com/core/0.6.0/)

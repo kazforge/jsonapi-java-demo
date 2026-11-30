@@ -21,6 +21,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -137,9 +138,9 @@ abstract class HttpIntegrationTest {
 
   @RestController
   static class OrdinaryController {
-    @GetMapping("/ordinary")
-    Map<String, String> ordinary() {
-      return Map.of("mode", "ordinary");
+    @GetMapping("/ordinary/{id}")
+    Map<String, UUID> ordinary(@PathVariable("id") UUID id) {
+      return Map.of("id", id);
     }
   }
 }

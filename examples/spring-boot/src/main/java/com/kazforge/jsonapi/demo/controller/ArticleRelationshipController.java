@@ -6,6 +6,7 @@ import com.kazforge.jsonapi.demo.service.ArticleService;
 import com.kazforge.jsonapi.spring.webmvc.JsonApiEndpoint;
 import com.kazforge.jsonapi.spring.webmvc.document.JsonApiToOneRelationship;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,40 +28,40 @@ public class ArticleRelationshipController {
   }
 
   @GetMapping("/author")
-  public JsonApiToOneRelationship author(@PathVariable("id") String id) {
-    return new JsonApiToOneRelationship(articles.authorLink(RequestIdentifiers.toUuid(id)));
+  public JsonApiToOneRelationship author(@PathVariable("id") UUID id) {
+    return new JsonApiToOneRelationship(articles.authorLink(id));
   }
 
   @PatchMapping("/author")
   public ResponseEntity<Void> replaceAuthor(
-      @PathVariable("id") String id, @RequestBody JsonApiToOneRelationship author) {
-    articles.replaceAuthor(RequestIdentifiers.toUuid(id), author.identifier());
+      @PathVariable("id") UUID id, @RequestBody JsonApiToOneRelationship author) {
+    articles.replaceAuthor(id, author.identifier());
     return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/reviewers")
-  public List<ResourceIdentifier> reviewers(@PathVariable("id") String id) {
-    return articles.reviewerLinks(RequestIdentifiers.toUuid(id));
+  public List<ResourceIdentifier> reviewers(@PathVariable("id") UUID id) {
+    return articles.reviewerLinks(id);
   }
 
   @PatchMapping("/reviewers")
   public ResponseEntity<Void> replaceReviewers(
-      @PathVariable("id") String id, @RequestBody List<ResourceIdentifier> reviewers) {
-    articles.replaceReviewers(RequestIdentifiers.toUuid(id), reviewers);
+      @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {
+    articles.replaceReviewers(id, reviewers);
     return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/reviewers")
   public ResponseEntity<Void> addReviewers(
-      @PathVariable("id") String id, @RequestBody List<ResourceIdentifier> reviewers) {
-    articles.addReviewers(RequestIdentifiers.toUuid(id), reviewers);
+      @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {
+    articles.addReviewers(id, reviewers);
     return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping("/reviewers")
   public ResponseEntity<Void> removeReviewers(
-      @PathVariable("id") String id, @RequestBody List<ResourceIdentifier> reviewers) {
-    articles.removeReviewers(RequestIdentifiers.toUuid(id), reviewers);
+      @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {
+    articles.removeReviewers(id, reviewers);
     return ResponseEntity.noContent().build();
   }
 }

@@ -3,7 +3,6 @@ package com.kazforge.jsonapi.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
@@ -156,17 +155,18 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
             .exchange(),
         400,
         "INVALID_PERSON_IDENTIFIER");
-    expectError(
-        client
-            .patch()
-            .uri(author)
-            .contentType(JSON_API_TYPE)
-            .body(
-                "{\"data\":{\"type\":\"people\",\"id\":\"%s\"}}"
-                    .formatted(UUID.fromString("00000000-0000-4000-8000-000000000000")))
-            .exchange(),
-        404,
-        "PERSON_NOT_FOUND");
+    var missing =
+        expectError(
+            client
+                .patch()
+                .uri(author)
+                .contentType(JSON_API_TYPE)
+                .body(
+                    "{\"data\":{\"type\":\"people\",\"id\":\"00000000-0000-4000-8000-000000000000\"}}")
+                .exchange(),
+            404,
+            "PERSON_NOT_FOUND");
+    assertThat(missing.at("/source/pointer").asString()).isEqualTo("/data");
 
     assertThat(ids(getJson("/people").path("data")))
         .containsExactly(
