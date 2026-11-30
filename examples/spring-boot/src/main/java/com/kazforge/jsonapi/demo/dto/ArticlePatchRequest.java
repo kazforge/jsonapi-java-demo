@@ -14,11 +14,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 @JsonApiResource(type = ArticleResource.TYPE)
 public record ArticlePatchRequest(
-    @JsonApiId String id,
+    @JsonApiId UUID id,
     @JsonApiAttribute
         PatchPresence<
                 @NotBlank @Size(max = ArticleEntity.MAX_TITLE_LENGTH)

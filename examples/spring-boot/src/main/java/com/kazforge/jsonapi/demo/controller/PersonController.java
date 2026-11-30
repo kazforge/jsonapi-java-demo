@@ -4,6 +4,7 @@ import com.kazforge.jsonapi.demo.dto.PersonResource;
 import com.kazforge.jsonapi.demo.service.PersonService;
 import com.kazforge.jsonapi.spring.webmvc.JsonApiEndpoint;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,7 +26,7 @@ public class PersonController {
   }
 
   @GetMapping("/{id}")
-  public PersonResource get(@PathVariable("id") String id) {
-    return people.get(RequestIdentifiers.toUuid(id));
+  public PersonResource get(@PathVariable("id") UUID id) {
+    return people.get(id);
   }
 }

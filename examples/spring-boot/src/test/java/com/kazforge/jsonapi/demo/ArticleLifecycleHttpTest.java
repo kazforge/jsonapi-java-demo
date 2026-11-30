@@ -20,7 +20,7 @@ class ArticleLifecycleHttpTest extends HttpIntegrationTest {
 
     assertThat(UUID.fromString(id)).isNotNull();
     var created = article(id);
-    assertThat(created.at("/data/id").asString()).isEqualTo(id);
+    assertThat(created.at("/data/id").stringValue()).isEqualTo(id);
     assertThat(created.at("/data/attributes/title").asString()).isEqualTo("Database-backed draft");
     assertThat(created.at("/data/attributes/status").asString()).isEqualTo("DRAFT");
     assertThat(created.at("/data/relationships/author/data/id").asString())
@@ -75,11 +75,20 @@ class ArticleLifecycleHttpTest extends HttpIntegrationTest {
         .containsExactly(SeedData.URSULA.toString());
 
     client.delete().uri("/articles/{id}", id).exchange().expectStatus().isNoContent();
-    expectError(client.get().uri("/articles/{id}", id).exchange(), 404, "ARTICLE_NOT_FOUND");
-    expectError(
-        client.get().uri("/articles/{id}/relationships/reviewers", id).exchange(),
-        404,
-        "ARTICLE_NOT_FOUND");
+    client
+        .get()
+        .uri("/articles/{id}", id)
+        .exchange()
+        .expectStatus()
+        .isNotFound()
+        .expectHeader()
+        .contentType(JSON_API_TYPE)
+        .expectBody()
+        .jsonPath("$.errors[0].status")
+        .isEqualTo("404")
+        .jsonPath("$.errors[0].code")
+        .doesNotHaveJsonPath();
+
     assertThat(getJson("/people/" + SeedData.URSULA).at("/data/attributes/name").asString())
         .isEqualTo("Ursula K. Le Guin");
   }

@@ -30,7 +30,7 @@ public class ArticleMapper {
     List<PersonResource> reviewers =
         reviewerIds.stream().map(reviewerId -> person(reviewerId, includedPeople)).toList();
     return new ArticleResource(
-        article.getId().toString(),
+        article.getId(),
         article.getTitle(),
         article.getBody(),
         article.getStatus(),
