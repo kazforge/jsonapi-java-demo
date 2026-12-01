@@ -2,7 +2,6 @@ package com.kazforge.jsonapi.demo.controller;
 
 import com.kazforge.jsonapi.core.model.ErrorObject;
 import com.kazforge.jsonapi.core.model.ErrorSource;
-import com.kazforge.jsonapi.demo.exception.ClientAssignedIdException;
 import com.kazforge.jsonapi.demo.exception.InvalidPersonIdentifierException;
 import com.kazforge.jsonapi.demo.exception.InvalidQueryException;
 import com.kazforge.jsonapi.demo.exception.PublicationRequiresAuthorException;
@@ -46,15 +45,6 @@ public class ApiExceptionHandler {
   ResponseEntity<JsonApiErrorResponse> publicationRequiresAuthor(
       PublicationRequiresAuthorException exception) {
     return error(HttpStatus.CONFLICT, "AUTHOR_REQUIRED", exception.getMessage(), null);
-  }
-
-  @ExceptionHandler(ClientAssignedIdException.class)
-  ResponseEntity<JsonApiErrorResponse> clientAssignedId(ClientAssignedIdException exception) {
-    return error(
-        HttpStatus.FORBIDDEN,
-        "CLIENT_ID_NOT_SUPPORTED",
-        exception.getMessage(),
-        ErrorSource.builder().pointer("/data/id").build());
   }
 
   @ExceptionHandler(InvalidQueryException.class)

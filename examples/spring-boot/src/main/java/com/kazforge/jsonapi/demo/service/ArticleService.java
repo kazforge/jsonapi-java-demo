@@ -13,7 +13,6 @@ import com.kazforge.jsonapi.demo.entity.ArticleEntity;
 import com.kazforge.jsonapi.demo.entity.ArticleStatus;
 import com.kazforge.jsonapi.demo.entity.PersonEntity;
 import com.kazforge.jsonapi.demo.exception.ArticleNotFoundException;
-import com.kazforge.jsonapi.demo.exception.ClientAssignedIdException;
 import com.kazforge.jsonapi.demo.exception.InvalidPersonIdentifierException;
 import com.kazforge.jsonapi.demo.exception.RelatedPersonNotFoundException;
 import com.kazforge.jsonapi.demo.mapper.ArticleMapper;
@@ -83,9 +82,6 @@ public class ArticleService {
   @Transactional
   public ArticleResource create(ArticleCreateRequest request, RepresentationSelection selection) {
     includes.requireSupported(selection);
-    if (request.id() != null) {
-      throw new ClientAssignedIdException();
-    }
     ArticleStatus status = request.status() == null ? ArticleStatus.DRAFT : request.status();
     var article = new ArticleEntity(UUID.randomUUID(), request.title(), request.body(), status);
     article.assignAuthor(resolveAuthor(request.author(), AUTHOR_POINTER));

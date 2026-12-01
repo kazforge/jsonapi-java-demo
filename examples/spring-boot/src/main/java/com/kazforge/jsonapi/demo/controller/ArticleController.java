@@ -47,6 +47,7 @@ public class ArticleController {
   }
 
   @PostMapping
+  @JsonApiEndpoint(allowClientGeneratedIds = false)
   public ResponseEntity<ArticleResource> create(
       @Valid @RequestBody ArticleCreateRequest request, JsonApiRequestContext context) {
     ArticleResource article = articles.create(request, context.representationSelection());

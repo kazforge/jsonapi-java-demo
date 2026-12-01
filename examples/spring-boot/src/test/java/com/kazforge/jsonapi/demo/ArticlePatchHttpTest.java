@@ -139,7 +139,7 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
                     """)
                 .exchange(),
             403,
-            "CLIENT_ID_NOT_SUPPORTED");
+            "CLIENT_GENERATED_ID_NOT_ALLOWED");
     assertThat(error.at("/source/pointer").asString()).isEqualTo("/data/id");
   }
 }
