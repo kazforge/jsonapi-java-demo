@@ -1,8 +1,8 @@
 # Spring Boot reference application
 
 A runnable Article/Person publishing API that consumes the released
-`com.kazforge:jsonapi-java-spring-boot-starter` **0.9.0** from Maven Central.
-Core **0.6.0**, Spring Framework 7.0.11 and Jackson 3.1.8 arrive through the
+`com.kazforge:jsonapi-java-spring-boot-starter` **0.10.0** from Maven Central.
+Core **0.8.0**, Spring Framework 7.0.11 and Jackson 3.1.8 arrive through the
 starter and the Spring Boot 4.1.3 BOM.
 
 It is intentionally a plain Spring Boot application: controllers, DTOs, entities,
@@ -65,8 +65,7 @@ Compose file, so `docker compose up -d --wait` works when run from here.
 Relationship mutations return `204`. Adding existing reviewers and removing
 absent reviewers are idempotent. Removing linkage never deletes people.
 
-- IDs are server-generated UUID strings. Client-assigned IDs return `403`
-  with the pointer `/data/id`.
+- Omit `data.id` on create; the server assigns a UUID.
 - `title` is required (maximum 200 characters), `body` is nullable and `status`
   defaults to `DRAFT`. A published article requires an author; publishing without
   one, or clearing the author while published, returns `409`.
@@ -95,5 +94,5 @@ deduplicates included resources.
 
 The HTTP tests use PostgreSQL 17 through Testcontainers and require Docker.
 
-Library guide: [Spring 0.9.0](https://jsonapi.kazforge.com/spring/0.9.0/) ·
-[Core 0.6.0](https://jsonapi.kazforge.com/core/0.6.0/)
+Library guide: [Spring 0.10.0](https://jsonapi.kazforge.com/spring/0.10.0/) ·
+[Core 0.8.0](https://jsonapi.kazforge.com/core/0.8.0/)

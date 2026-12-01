@@ -9,7 +9,7 @@ from Maven Central. Each entry is an independent Gradle subproject under `exampl
 
 [Spring Boot](examples/spring-boot) is the canonical database-backed reference: an
 Article/Person publishing API on Java 21, Spring Boot 4.1.3, the published JSON:API
-Spring starter **0.9.0** (transitive Core **0.6.0**), Spring Data JPA, PostgreSQL,
+Spring starter **0.10.0** (transitive Core **0.8.0**), Spring Data JPA, PostgreSQL,
 Liquibase, Docker Compose and Testcontainers.
 
 From the repository root:
@@ -32,7 +32,7 @@ boundaries.
 
 ## Other examples
 
-- [Spring WebMVC](examples/spring-webmvc) wires the released Spring adapter 0.9.0
+- [Spring WebMVC](examples/spring-webmvc) wires the released Spring adapter 0.10.0
   explicitly, without Boot, and exercises it through MockMvc. Run
   `./gradlew :examples:spring-webmvc:test`.
 - [Core / Jackson 3](examples/jackson3-basic) maps an article without Spring. Run
