@@ -2,13 +2,11 @@
 
 A runnable Article/Person publishing API that consumes the released
 `com.kazforge:jsonapi-java-spring-boot-starter` **0.10.0** from Maven Central.
-Core **0.8.0**, Spring Framework 7.0.11 and Jackson 3.1.8 arrive through the
-starter and the Spring Boot 4.1.3 BOM.
+The starter brings in Core **0.8.0**; the Spring Boot BOM manages Spring Framework
+and Jackson versions. See the [version catalog](../../gradle/libs.versions.toml).
 
-It is intentionally a plain Spring Boot application: controllers, DTOs, entities,
-repositories, services, mappers, configuration and application exceptions, with no
-generic CRUD or mapping layer. Spring Data executes filtering, sorting and paging;
-the application owns transactions, publication rules and representation shape.
+Spring Data executes filtering, sorting and paging; the application owns
+transactions, publication rules and representation shape.
 
 ## Run locally
 
@@ -37,8 +35,7 @@ curl -fsS 'http://localhost:8080/articles?filter%5Bstatus%5D=PUBLISHED&sort=-tit
 ```
 
 [requests.http](requests.http) walks through the seeded data, create, PATCH,
-relationship mutations, validation and delete. The directory also owns the
-Compose file, so `docker compose up -d --wait` works when run from here.
+relationship mutations, validation and delete.
 
 ## Seed data
 
