@@ -8,13 +8,32 @@ import org.springframework.http.MediaType;
 
 class ErrorHandlingHttpTest extends HttpIntegrationTest {
   @Test
-  void rejectsMalformedArticleId() {
+  void rejectsMalformedIdsWithoutLeakingInput() {
     String rejected = "private-not-a-uuid";
     var error =
         expectError(
             client.get().uri("/articles/{id}", rejected).exchange(), 400, "INVALID_ARGUMENT");
     assertThat(error.has("source")).isFalse();
     assertThat(error.toString()).doesNotContain(rejected);
+
+    String id = SeedData.DRAFT_NOTES.toString();
+    String malformedReviewer =
+        """
+        "relationships":{"reviewers":{"data":[{"type":"people","id":"%s"}]}}
+        """
+            .formatted(rejected);
+    var invalidReviewer =
+        expectError(
+            client
+                .patch()
+                .uri("/articles/{id}", id)
+                .contentType(JSON_API_TYPE)
+                .body(patchDocument(id, malformedReviewer))
+                .exchange(),
+            400,
+            "IDENTIFIER_CONVERSION_FAILED");
+    assertThat(invalidReviewer.has("source")).isFalse();
+    assertThat(invalidReviewer.toString()).doesNotContain(rejected);
   }
 
   @Test
@@ -69,7 +88,7 @@ class ErrorHandlingHttpTest extends HttpIntegrationTest {
   }
 
   @Test
-  void returnsSafeDocumentValidationErrors() {
+  void rejectsInvalidCreateRequests() {
     expectError(
         client
             .post()
@@ -111,6 +130,24 @@ class ErrorHandlingHttpTest extends HttpIntegrationTest {
             .exchange(),
         400,
         "DISALLOWED_INCLUDE_PATH");
+
+    var missingAuthor =
+        expectError(
+            client
+                .post()
+                .uri("/articles")
+                .contentType(JSON_API_TYPE)
+                .body(
+                    """
+                    {"data":{"type":"articles","attributes":{"title":"Missing author"},
+                      "relationships":{"author":{"data":{
+                        "type":"people","id":"00000000-0000-4000-8000-000000000000"}}}}}
+                    """)
+                .exchange(),
+            404,
+            "PERSON_NOT_FOUND");
+    assertThat(missingAuthor.at("/source/pointer").asString())
+        .isEqualTo("/data/relationships/author/data");
     assertThat(getJson("/articles").at("/meta/total").asLong()).isEqualTo(totalBefore);
   }
 

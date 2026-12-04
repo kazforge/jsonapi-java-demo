@@ -23,23 +23,30 @@ class ArticleLifecycleHttpTest extends HttpIntegrationTest {
     assertThat(created.at("/data/id").stringValue()).isEqualTo(id);
     assertThat(created.at("/data/attributes/title").asString()).isEqualTo("Database-backed draft");
     assertThat(created.at("/data/attributes/status").asString()).isEqualTo("DRAFT");
-    assertThat(created.at("/data/relationships/author/data/id").asString())
-        .isEqualTo(SeedData.ADA.toString());
-    assertThat(ids(created.at("/data/relationships/reviewers/data")))
-        .containsExactly(SeedData.GRACE.toString());
+    var author = created.at("/data/relationships/author/data");
+    assertThat(author.propertyNames()).containsExactlyInAnyOrder("type", "id");
+    assertThat(author.path("id").asString()).isEqualTo(SeedData.ADA.toString());
+    var reviewers = created.at("/data/relationships/reviewers/data");
+    assertThat(ids(reviewers)).containsExactly(SeedData.GRACE.toString());
+    assertThat(reviewers.get(0).propertyNames()).containsExactlyInAnyOrder("type", "id");
+    assertThat(created.has("included")).isFalse();
 
     var compound = getJson("/articles/" + id + "?include=author,reviewers");
     assertThat(ids(compound.at("/included")))
         .containsExactlyInAnyOrder(SeedData.ADA.toString(), SeedData.GRACE.toString());
     assertThat(compound.at("/included/0/attributes/name").isString()).isTrue();
 
+    String publish =
+        """
+        "attributes":{"title":"Published draft","status":"PUBLISHED"},
+        "relationships":{"author":{"data":{"type":"people","id":"%s"}}}
+        """
+            .formatted(SeedData.GRACE);
     client
         .patch()
         .uri("/articles/{id}", id)
         .contentType(JSON_API_TYPE)
-        .body(
-            patchDocument(
-                id, "\"attributes\":{\"title\":\"Published draft\",\"status\":\"PUBLISHED\"}"))
+        .body(patchDocument(id, publish))
         .exchange()
         .expectStatus()
         .isOk();
@@ -49,7 +56,7 @@ class ArticleLifecycleHttpTest extends HttpIntegrationTest {
     assertThat(published.at("/data/attributes/status").asString()).isEqualTo("PUBLISHED");
     assertThat(published.at("/data/attributes/body").asString()).isEqualTo("Keep me");
     assertThat(published.at("/data/relationships/author/data/id").asString())
-        .isEqualTo(SeedData.ADA.toString());
+        .isEqualTo(SeedData.GRACE.toString());
 
     client
         .patch()

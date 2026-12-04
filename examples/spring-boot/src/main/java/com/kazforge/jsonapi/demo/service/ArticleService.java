@@ -19,11 +19,11 @@ import com.kazforge.jsonapi.demo.mapper.ArticleMapper;
 import com.kazforge.jsonapi.demo.mapper.PersonMapper;
 import com.kazforge.jsonapi.demo.repository.ArticleRepository;
 import com.kazforge.jsonapi.demo.repository.PersonRepository;
+import com.kazforge.jsonapi.mapping.ResourceReference.ById;
 import com.kazforge.jsonapi.patch.PatchPresence;
 import com.kazforge.jsonapi.representation.RepresentationSelection;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -84,10 +84,12 @@ public class ArticleService {
     includes.requireSupported(selection);
     ArticleStatus status = request.status() == null ? ArticleStatus.DRAFT : request.status();
     var article = new ArticleEntity(UUID.randomUUID(), request.title(), request.body(), status);
-    article.assignAuthor(resolveAuthor(request.author(), AUTHOR_POINTER));
+    var author = request.author();
+    article.assignAuthor(resolveAuthor(author == null ? null : author.id(), AUTHOR_POINTER));
     article.requirePublishable();
     if (request.reviewers() != null) {
-      article.replaceReviewers(resolveReviewers(request.reviewers(), REVIEWERS_POINTER));
+      var reviewerIds = request.reviewers().stream().map(ById::id).collect(toSet());
+      article.replaceReviewers(resolveReviewers(reviewerIds, REVIEWERS_POINTER));
     }
     return toResources(List.of(articleRepository.save(article)), selection).getFirst();
   }
@@ -106,13 +108,13 @@ public class ArticleService {
     if (request.status() instanceof PatchPresence.Present<ArticleStatus>(var status)) {
       article.changeStatus(status);
     }
-    if (request.author() instanceof PatchPresence.Present<ResourceIdentifier>(var author)) {
-      article.assignAuthor(resolveAuthor(author, AUTHOR_POINTER));
+    if (request.author() instanceof PatchPresence.Present(var author)) {
+      article.assignAuthor(resolveAuthor(author == null ? null : author.id(), AUTHOR_POINTER));
     }
     article.requirePublishable();
-    if (request.reviewers()
-        instanceof PatchPresence.Present<List<ResourceIdentifier>>(var reviewers)) {
-      article.replaceReviewers(resolveReviewers(reviewers, REVIEWERS_POINTER));
+    if (request.reviewers() instanceof PatchPresence.Present(var reviewers)) {
+      var reviewerIds = reviewers.stream().map(ById::id).collect(toSet());
+      article.replaceReviewers(resolveReviewers(reviewerIds, REVIEWERS_POINTER));
     }
     return toResources(List.of(article), selection).getFirst();
   }
@@ -150,24 +152,23 @@ public class ArticleService {
   @Transactional
   public void replaceAuthor(UUID id, @Nullable ResourceIdentifier author) {
     ArticleEntity article = lock(id);
-    article.assignAuthor(resolveAuthor(author, LINKAGE_POINTER));
+    article.assignAuthor(resolveAuthor(author == null ? null : personId(author), LINKAGE_POINTER));
     article.requirePublishable();
   }
 
   @Transactional
   public void replaceReviewers(UUID id, List<ResourceIdentifier> reviewers) {
-    lock(id).replaceReviewers(resolveReviewers(reviewers, LINKAGE_POINTER));
+    lock(id).replaceReviewers(resolveReviewers(linkageIds(reviewers), LINKAGE_POINTER));
   }
 
   @Transactional
   public void addReviewers(UUID id, List<ResourceIdentifier> reviewers) {
-    lock(id).addReviewers(resolveReviewers(reviewers, LINKAGE_POINTER));
+    lock(id).addReviewers(resolveReviewers(linkageIds(reviewers), LINKAGE_POINTER));
   }
 
   @Transactional
   public void removeReviewers(UUID id, List<ResourceIdentifier> reviewers) {
-    Set<UUID> personIds =
-        reviewers.stream().map(reviewer -> personId(reviewer, LINKAGE_POINTER)).collect(toSet());
+    Set<UUID> personIds = linkageIds(reviewers);
     lock(id).removeReviewers(personIds);
   }
 
@@ -246,23 +247,16 @@ public class ArticleService {
     return people;
   }
 
-  private @Nullable PersonEntity resolveAuthor(
-      @Nullable ResourceIdentifier identifier, String pointer) {
-    if (identifier == null) {
+  private @Nullable PersonEntity resolveAuthor(@Nullable UUID personId, String pointer) {
+    if (personId == null) {
       return null;
     }
-    UUID personId = personId(identifier, pointer);
     return personRepository
         .findById(personId)
         .orElseThrow(() -> new RelatedPersonNotFoundException(pointer));
   }
 
-  private List<PersonEntity> resolveReviewers(
-      List<ResourceIdentifier> identifiers, String pointer) {
-    Set<UUID> personIds = new HashSet<>();
-    for (ResourceIdentifier identifier : identifiers) {
-      personIds.add(personId(identifier, pointer));
-    }
+  private List<PersonEntity> resolveReviewers(Set<UUID> personIds, String pointer) {
     List<PersonEntity> people = personRepository.findAllById(personIds);
     if (people.size() != personIds.size()) {
       throw new RelatedPersonNotFoundException(pointer);
@@ -270,11 +264,15 @@ public class ArticleService {
     return people;
   }
 
-  private static UUID personId(ResourceIdentifier identifier, String pointer) {
+  private static Set<UUID> linkageIds(List<ResourceIdentifier> identifiers) {
+    return identifiers.stream().map(ArticleService::personId).collect(toSet());
+  }
+
+  private static UUID personId(ResourceIdentifier identifier) {
     if (!PersonResource.TYPE.equals(identifier.type()) || identifier.id() == null) {
-      throw new InvalidPersonIdentifierException(pointer);
+      throw new InvalidPersonIdentifierException(LINKAGE_POINTER);
     }
     return UuidValues.parse(identifier.id())
-        .orElseThrow(() -> new InvalidPersonIdentifierException(pointer));
+        .orElseThrow(() -> new InvalidPersonIdentifierException(LINKAGE_POINTER));
   }
 }

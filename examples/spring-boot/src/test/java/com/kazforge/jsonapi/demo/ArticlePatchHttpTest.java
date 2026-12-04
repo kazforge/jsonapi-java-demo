@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class ArticlePatchHttpTest extends HttpIntegrationTest {
   @Test
-  void keepsOmittedMembersAndClearsExplicitNulls() {
+  void keepsOmittedMembersAndClearsWithNullAndEmptyValues() {
     String id =
         createArticle(
             """
@@ -34,16 +34,16 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
     assertThat(ids(renamed.at("/data/relationships/reviewers/data")))
         .containsExactly(SeedData.GRACE.toString());
 
+    String clear =
+        """
+        "attributes":{"body":null},
+        "relationships":{"author":{"data":null},"reviewers":{"data":[]}}
+        """;
     client
         .patch()
         .uri("/articles/{id}", id)
         .contentType(JSON_API_TYPE)
-        .body(
-            patchDocument(
-                id,
-                """
-                "attributes":{"body":null},"relationships":{"author":{"data":null}}
-                """))
+        .body(patchDocument(id, clear))
         .exchange()
         .expectStatus()
         .isOk();
@@ -51,8 +51,9 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
     var cleared = article(id);
     assertThat(cleared.at("/data/attributes/body").isNull()).isTrue();
     assertThat(cleared.at("/data/relationships/author/data").isNull()).isTrue();
-    assertThat(ids(cleared.at("/data/relationships/reviewers/data")))
-        .containsExactly(SeedData.GRACE.toString());
+    var reviewers = cleared.at("/data/relationships/reviewers/data");
+    assertThat(reviewers.isArray()).isTrue();
+    assertThat(reviewers.isEmpty()).isTrue();
   }
 
   @Test
@@ -91,6 +92,25 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
             .exchange(),
         409,
         "ENDPOINT_IDENTITY_MISMATCH");
+
+    String missingReviewer =
+        """
+        "relationships":{"reviewers":{"data":[{"type":"people","id":"%s"},
+          {"type":"people","id":"00000000-0000-4000-8000-000000000000"}]}}
+        """
+            .formatted(SeedData.GRACE);
+    var error =
+        expectError(
+            client
+                .patch()
+                .uri("/articles/{id}", id)
+                .contentType(JSON_API_TYPE)
+                .body(patchDocument(id, missingReviewer))
+                .exchange(),
+            404,
+            "PERSON_NOT_FOUND");
+    assertThat(error.at("/source/pointer").asString())
+        .isEqualTo("/data/relationships/reviewers/data");
     assertThat(article(id).path("data")).isEqualTo(original);
   }
 
