@@ -12,11 +12,6 @@ public class PersonMapper {
     return new PersonResource(person.getId(), person.getName());
   }
 
-  /** Identity-only value for article linkage that will not appear in {@code included}. */
-  public PersonResource toLinkage(UUID id) {
-    return new PersonResource(id, null);
-  }
-
   public ResourceIdentifier toIdentifier(UUID id) {
     return ResourceIdentifier.of(PersonResource.TYPE, id.toString());
   }

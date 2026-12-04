@@ -1,8 +1,8 @@
 # Spring Boot reference application
 
 A runnable Article/Person publishing API that consumes the released
-`com.kazforge:jsonapi-java-spring-boot-starter` **0.10.0** from Maven Central.
-The starter brings in Core **0.8.0**; the Spring Boot BOM manages Spring Framework
+`com.kazforge:jsonapi-java-spring-boot-starter` **0.11.0** from Maven Central.
+The starter brings in Core **0.9.0**; the Spring Boot BOM manages Spring Framework
 and Jackson versions. See the [version catalog](../../gradle/libs.versions.toml).
 
 Spring Data executes filtering, sorting and paging; the application owns
@@ -79,9 +79,9 @@ absent reviewers are idempotent. Removing linkage never deletes people.
 - `GET /articles/{id}/author` returns `200 {"data":null}` for an article with no
   author and `404` for a missing article.
 
-Linkage values that are not included are written without attributes; included
-people carry `name`. This keeps unrelated people out of the response and
-deduplicates included resources.
+Article requests bind typed person references to UUIDs. Responses use
+ID-only references for linkage and complete people for includes. The application
+loads requested people in one batch; mapping does not fetch people.
 
 ## Test
 
@@ -91,5 +91,5 @@ deduplicates included resources.
 
 The HTTP tests use PostgreSQL 17 through Testcontainers and require Docker.
 
-Library guide: [Spring 0.10.0](https://jsonapi.kazforge.com/spring/0.10.0/) ·
-[Core 0.8.0](https://jsonapi.kazforge.com/core/0.8.0/)
+Library guides: [Typed resource references](https://jsonapi.kazforge.com/core/0.9.0/resources/#typed-resource-references) ·
+[Validation and errors](https://jsonapi.kazforge.com/spring/0.11.0/validation-and-errors/)

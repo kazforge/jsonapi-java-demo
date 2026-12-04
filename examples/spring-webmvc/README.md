@@ -6,11 +6,11 @@ without Boot or an embedded server. Register `WebMvcConfiguration` in a Servlet
 `MockServletContext`.
 
 Direct runtime dependencies are the published
-`com.kazforge:jsonapi-java-spring-webmvc:0.10.0`,
-`com.kazforge:jsonapi-java-jackson3:0.8.0` and
+`com.kazforge:jsonapi-java-spring-webmvc:0.11.0`,
+`com.kazforge:jsonapi-java-jackson3:0.9.0` and
 `tools.jackson.core:jackson-databind`. Spring BOM and Jackson versions are managed
 in the [version catalog](../../gradle/libs.versions.toml). Servlet API and Core
-API/query **0.8.0** arrive transitively.
+API/query **0.9.0** arrive transitively.
 
 `WebMvcConfiguration` owns the `JsonApi` bean and explicitly installs the
 converter, negotiation/context interceptors, argument resolver, error resolver
@@ -25,6 +25,6 @@ From the repository root with Java 21:
 ./gradlew :examples:spring-webmvc:test
 ```
 
-The wiring uses the standalone APIs in the [v0.10.0 guide](https://jsonapi.kazforge.com/spring/0.10.0/).
+The wiring uses the standalone APIs in the [v0.11.0 guide](https://jsonapi.kazforge.com/spring/0.11.0/).
 All library code is resolved from Maven Central. The
 [historical verification report](VERIFICATION.md) covers the earlier 0.1.0 release.
