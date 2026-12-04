@@ -8,9 +8,10 @@ from Maven Central. Each entry is an independent Gradle subproject under `exampl
 ## Reference application
 
 [Spring Boot](examples/spring-boot) is the canonical database-backed reference: an
-Article/Person publishing API on Java 21, Spring Boot 4.1.3, the published JSON:API
-Spring starter **0.10.0** (transitive Core **0.8.0**), Spring Data JPA, PostgreSQL,
-Liquibase, Docker Compose and Testcontainers.
+Article/Person publishing API on Java 21 with the JSON:API Spring Boot starter
+**0.10.0** (Core **0.8.0**), Spring Data JPA, PostgreSQL, Liquibase, Docker Compose
+and Testcontainers. Dependency versions are managed in the
+[version catalog](gradle/libs.versions.toml).
 
 From the repository root:
 
@@ -26,9 +27,6 @@ Liquibase creates the schema and seeds three articles and three people. Then ope
 curl -fsS 'http://localhost:8080/articles?include=author,reviewers' \
   -H 'Accept: application/vnd.api+json'
 ```
-
-The application README covers endpoints, query features, seeded UUIDs and design
-boundaries.
 
 ## Other examples
 
@@ -49,7 +47,6 @@ Requires JDK 21 and Docker for the reference application's integration tests:
   --configuration runtimeClasspath
 ```
 
-The root project is an aggregator; the application lives in its own subproject.
 Java sources are formatted with Google Java Format and Gradle Kotlin DSL with
 ktlint. CI uses an empty Gradle user home, resolves only from Maven Central and
 publishes the test reports and both Spring runtime graphs.

@@ -8,9 +8,9 @@ without Boot or an embedded server. Register `WebMvcConfiguration` in a Servlet
 Direct runtime dependencies are the published
 `com.kazforge:jsonapi-java-spring-webmvc:0.10.0`,
 `com.kazforge:jsonapi-java-jackson3:0.8.0` and
-`tools.jackson.core:jackson-databind:3.3.0`. The Spring BOM uses **7.0.11**;
-Servlet **6.1.0** and Core API/query **0.8.0** arrive transitively. Versions live
-in the root catalog.
+`tools.jackson.core:jackson-databind`. Spring BOM and Jackson versions are managed
+in the [version catalog](../../gradle/libs.versions.toml). Servlet API and Core
+API/query **0.8.0** arrive transitively.
 
 `WebMvcConfiguration` owns the `JsonApi` bean and explicitly installs the
 converter, negotiation/context interceptors, argument resolver, error resolver
