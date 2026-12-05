@@ -1,38 +1,25 @@
 # Contributing
 
-Use a local JDK 21, Docker for the PostgreSQL integration tests, and the
-committed Gradle wrapper. No separate Gradle installation or jsonapi-java
-source checkout is needed.
+## Set up
+
+Install Git and JDK 21, fork the repo, and create a branch. Use the Gradle wrapper; you do not need to install Gradle separately. The PostgreSQL integration tests require Docker.
+
+## Check your change
 
 For source or build changes, run from the repository root:
 
-```sh
+```bash
 ./gradlew spotlessApply
 ./gradlew spotlessCheck
 ./gradlew clean build
-git diff --check
 ```
 
-Spotless formats Java sources with Google Java Format and Gradle Kotlin DSL
-scripts with ktlint. The normal root `build` also checks formatting.
-Groovy/Spock and documentation formatting are out of scope.
+For Markdown-only changes, check headings, links, and examples. All applicable [CI checks](.github/workflows/build.yml) must pass.
 
-Keep examples small, runnable and focused on observable consumer behavior.
-Use supported public APIs and released `com.kazforge:jsonapi-java-*` artifacts
-from Maven Central. Do not add alternate repositories or local artifacts.
+## Open a pull request
 
-Manage dependency coordinates in `gradle/libs.versions.toml` and use catalog
-aliases. The Spring Boot example uses the Boot BOM; standalone examples own their
-Spring, Jackson and JUnit choices. Use stable, published releases.
-Update the Gradle wrapper with its distribution SHA-256 checksum as well as
-the version, and regenerate the wrapper using the new Gradle version.
+Target `main`. Keep the change focused, add tests where they matter, and say what you checked. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#specification) for PR titles and commit messages.
 
-When adding an example, place it under `examples/`, include it in
-`settings.gradle.kts`, and add its `build` and `clean` tasks to the root
-orchestration in `build.gradle.kts`. Give it a focused automated test and
-document its run command. The persistent publishing reference application lives
-in `examples/spring-boot`; the root project stays an aggregator.
+Use public APIs and released artifacts from Maven Central. Keep dependency versions in the [version catalog](gradle/libs.versions.toml), not in example build files.
 
-Open a PR against `main` for one coherent change. Describe the behavior and
-checks run; use Conventional Commits for commit messages and PR titles.
-Follow `.editorconfig` and keep unrelated cleanup out of the PR.
+For a new example, add it under `examples/`, register it in [settings](settings.gradle.kts) and include its `build` and `clean` tasks in the [root build](build.gradle.kts). Add a focused test and document how to run it.
