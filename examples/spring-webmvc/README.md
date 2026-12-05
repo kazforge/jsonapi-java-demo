@@ -16,4 +16,4 @@ From the repository root with JDK 21:
 
 The controller owns IDs and persistence. This example stores nothing and always assigns ID `42`.
 
-See the [standalone setup guide](https://jsonapi.kazforge.com/spring/0.11.0/getting-started/#configure-the-application) for the full setup and the [version catalog](../../gradle/libs.versions.toml) for dependencies. The [0.1.0 verification report](VERIFICATION.md) records the original consumer check.
+See the [standalone setup guide](https://jsonapi.kazforge.com/spring/0.11.0/getting-started/#configure-the-application) for the full setup and the [version catalog](../../gradle/libs.versions.toml) for dependencies.
