@@ -1,12 +1,6 @@
 # Spring Boot reference application
 
-A runnable Article/Person publishing API that consumes the released
-`com.kazforge:jsonapi-java-spring-boot-starter` **0.11.0** from Maven Central.
-The starter brings in Core **0.9.0**; the Spring Boot BOM manages Spring Framework
-and Jackson versions. See the [version catalog](../../gradle/libs.versions.toml).
-
-Spring Data executes filtering, sorting and paging; the application owns
-transactions, publication rules and representation shape.
+An article publishing API built with the released JSON:API Spring Boot starter and PostgreSQL. The [version catalog](../../gradle/libs.versions.toml) lists the dependencies.
 
 ## Run locally
 
@@ -17,25 +11,20 @@ docker compose -f examples/spring-boot/compose.yaml up -d --wait
 ./gradlew :examples:spring-boot:bootRun
 ```
 
-Liquibase creates the schema and seeds the data on the first start; Hibernate
-validates the schema and open-in-view is disabled. The Compose volume keeps data
-across restarts. If port 5432 is taken, set `POSTGRES_PORT` for both commands.
-Stop and reset with:
-
-```sh
-docker compose -f examples/spring-boot/compose.yaml down -v
-```
+Once the app starts, fetch the seeded articles with their authors and reviewers:
 
 ```sh
 curl -fsS 'http://localhost:8080/articles?include=author,reviewers' \
   -H 'Accept: application/vnd.api+json'
-
-curl -fsS 'http://localhost:8080/articles?filter%5Bstatus%5D=PUBLISHED&sort=-title&page%5Bsize%5D=1&fields%5Barticles%5D=title,author' \
-  -H 'Accept: application/vnd.api+json'
 ```
 
-[requests.http](requests.http) walks through the seeded data, create, PATCH,
-relationship mutations, validation and delete.
+Next, use [`requests.http`](requests.http) to filter the list, create a draft, update it, and change its relationships.
+
+Liquibase creates the schema and seeds the data. If port 5432 is busy, set `POSTGRES_PORT` for both startup commands. To stop PostgreSQL and delete the demo data, run:
+
+```sh
+docker compose -f examples/spring-boot/compose.yaml down -v
+```
 
 ## Seed data
 
