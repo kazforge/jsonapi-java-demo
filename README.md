@@ -2,55 +2,21 @@
 
 [![Build](https://github.com/kazforge/jsonapi-java-demo/actions/workflows/build.yml/badge.svg)](https://github.com/kazforge/jsonapi-java-demo/actions/workflows/build.yml)
 
-Released-artifact consumers for [jsonapi-java](https://jsonapi.kazforge.com/), all
-from Maven Central. Each entry is an independent Gradle subproject under `examples/`.
+Run examples of [jsonapi-java](https://jsonapi.kazforge.com/) with released artifacts from Maven Central.
 
-## Reference application
+## Get started
 
-[Spring Boot](examples/spring-boot) is the canonical database-backed reference: an
-Article/Person publishing API on Java 21 with the JSON:API Spring Boot starter
-**0.11.0** (Core **0.9.0**), Spring Data JPA, PostgreSQL, Liquibase, Docker Compose
-and Testcontainers. Dependency versions are managed in the
-[version catalog](gradle/libs.versions.toml).
-
-From the repository root:
-
-```sh
-docker compose -f examples/spring-boot/compose.yaml up -d --wait
-./gradlew :examples:spring-boot:bootRun
-```
-
-Liquibase creates the schema and seeds three articles and three people. Then open
-[examples/spring-boot/requests.http](examples/spring-boot/requests.http) or try:
-
-```sh
-curl -fsS 'http://localhost:8080/articles?include=author,reviewers' \
-  -H 'Accept: application/vnd.api+json'
-```
+[Run the Spring Boot reference app](examples/spring-boot/README.md#run-locally) with Java 21 and Docker Compose. The guide starts PostgreSQL and the app, then sends a request for articles with their authors and reviewers. Once that works, try creating and updating an article with [`requests.http`](examples/spring-boot/requests.http).
 
 ## Other examples
 
-- [Spring WebMVC](examples/spring-webmvc) wires the released Spring adapter 0.11.0
-  explicitly, without Boot, and exercises it through MockMvc. Run
-  `./gradlew :examples:spring-webmvc:test`.
-- [Core / Jackson 3](examples/jackson3-basic) maps an article without Spring. Run
-  `./gradlew :examples:jackson3-basic:run`.
+- [Standalone Spring WebMVC](examples/spring-webmvc/README.md): wire the adapter without Boot and test it with MockMvc.
+- [Core with Jackson 3](examples/jackson3-basic/): map an article without Spring. Run `./gradlew :examples:jackson3-basic:run`.
 
-## Build and verify
+## Contribute
 
-Requires JDK 21 and Docker for the reference application's integration tests:
+[Build and contribute](CONTRIBUTING.md) · [Library security reporting](https://github.com/kazforge/jsonapi-java/blob/main/SECURITY.md)
 
-```sh
-./gradlew spotlessCheck
-./gradlew clean build
-./gradlew :examples:spring-boot:dependencies :examples:spring-webmvc:dependencies \
-  --configuration runtimeClasspath
-```
+## License
 
-Java sources are formatted with Google Java Format and Gradle Kotlin DSL with
-ktlint. CI uses an empty Gradle user home, resolves only from Maven Central and
-publishes the test reports and both Spring runtime graphs.
-
-[Contributing](CONTRIBUTING.md) · [Library security reporting](https://github.com/kazforge/jsonapi-java/blob/main/SECURITY.md)
-
-Apache License 2.0 — see [LICENSE](LICENSE).
+[Apache License 2.0](LICENSE).
