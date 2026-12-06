@@ -1,6 +1,6 @@
 [versions]
 
-jsonapi = "0.9.0"
+jsonapi = "0.10.0"
 jsonapi-spring = "0.11.0"
 spring-boot = "4.2.0"
 spring = "7.1.0"
