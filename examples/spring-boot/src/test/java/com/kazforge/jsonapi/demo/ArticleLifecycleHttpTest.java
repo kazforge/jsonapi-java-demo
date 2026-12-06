@@ -66,7 +66,7 @@ class ArticleLifecycleHttpTest extends HttpIntegrationTest {
             patchDocument(
                 id,
                 """
-                "attributes":{"body":null,"status":"DRAFT"},
+                "attributes":{"body":"Revised body","status":"DRAFT"},
                 "relationships":{"author":{"data":null},
                   "reviewers":{"data":[{"type":"people","id":"%s"}]}}
                 """
@@ -76,7 +76,7 @@ class ArticleLifecycleHttpTest extends HttpIntegrationTest {
         .isOk();
 
     var revised = article(id);
-    assertThat(revised.at("/data/attributes/body").isNull()).isTrue();
+    assertThat(revised.at("/data/attributes/body").asString()).isEqualTo("Revised body");
     assertThat(revised.at("/data/relationships/author/data").isNull()).isTrue();
     assertThat(ids(revised.at("/data/relationships/reviewers/data")))
         .containsExactly(SeedData.URSULA.toString());
