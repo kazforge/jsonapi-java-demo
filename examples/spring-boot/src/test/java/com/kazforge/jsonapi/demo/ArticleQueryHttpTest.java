@@ -54,6 +54,13 @@ class ArticleQueryHttpTest extends HttpIntegrationTest {
     assertThat(empty.at("/meta/total").asLong()).isEqualTo(2);
     assertThat(empty.path("included").isArray()).isTrue();
     assertThat(empty.path("included").isEmpty()).isTrue();
+    String onlyPage = compound.at("/links/self").asString();
+    assertThat(empty.at("/links/first").asString()).isEqualTo(onlyPage);
+    assertThat(empty.at("/links/last").asString()).isEqualTo(onlyPage);
+    assertThat(empty.at("/links/prev").asString()).isEqualTo(onlyPage);
+    assertThat(empty.at("/links/self").asString())
+        .endsWith("&page%5Bnumber%5D=3&page%5Bsize%5D=20");
+    assertThat(empty.path("links").has("next")).isFalse();
   }
 
   @Test

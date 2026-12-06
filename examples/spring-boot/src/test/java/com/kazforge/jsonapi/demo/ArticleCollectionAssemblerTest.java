@@ -25,4 +25,15 @@ class ArticleCollectionAssemblerTest {
                 "/articles?filter%5Btag%5D=A%2BB&filter%5Btag%5D=caf%C3%A9%20%26%20tea"
                     + "&filter%5Btag%5D=&page%5Bnumber%5D=1&page%5Bsize%5D=10"));
   }
+
+  @Test
+  void usesTheFirstPageForAnEmptyCollection() {
+    var response =
+        new ArticleCollectionAssembler()
+            .assemble(Page.empty(PageRequest.of(0, 10)), "/articles", Map.of());
+    var firstPage = new Link.StringLink("/articles?page%5Bnumber%5D=1&page%5Bsize%5D=10");
+
+    assertThat(response.envelope().links().links())
+        .isEqualTo(Map.of("self", firstPage, "first", firstPage, "last", firstPage));
+  }
 }
