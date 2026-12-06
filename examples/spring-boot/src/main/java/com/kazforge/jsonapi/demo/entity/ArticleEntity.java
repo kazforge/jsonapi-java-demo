@@ -75,15 +75,15 @@ public class ArticleEntity {
     return author;
   }
 
-  public void changeTitle(String title) {
+  public void setTitle(String title) {
     this.title = title;
   }
 
-  public void changeBody(@Nullable String body) {
+  public void setBody(@Nullable String body) {
     this.body = body;
   }
 
-  public void changeStatus(ArticleStatus status) {
+  public void setStatus(ArticleStatus status) {
     this.status = status;
   }
 

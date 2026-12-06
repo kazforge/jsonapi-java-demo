@@ -98,13 +98,13 @@ public class ArticleService {
       UUID id, ArticlePatchRequest request, RepresentationSelection selection) {
     ArticleEntity article = lock(id);
     if (request.title() instanceof PatchPresence.Present<String>(var title)) {
-      article.changeTitle(title);
+      article.setTitle(title);
     }
     if (request.body() instanceof PatchPresence.Present<String>(var body)) {
-      article.changeBody(body);
+      article.setBody(body);
     }
     if (request.status() instanceof PatchPresence.Present<ArticleStatus>(var status)) {
-      article.changeStatus(status);
+      article.setStatus(status);
     }
     if (request.author() instanceof PatchPresence.Present(var author)) {
       article.assignAuthor(resolveAuthor(author == null ? null : author.id(), AUTHOR_POINTER));
