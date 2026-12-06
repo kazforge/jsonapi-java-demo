@@ -81,7 +81,6 @@ public class ArticleService {
 
   @Transactional
   public ArticleResource create(ArticleCreateRequest request, RepresentationSelection selection) {
-    includes.requireSupported(selection);
     ArticleStatus status = request.status() == null ? ArticleStatus.DRAFT : request.status();
     var article = new ArticleEntity(UUID.randomUUID(), request.title(), request.body(), status);
     var author = request.author();
@@ -97,7 +96,6 @@ public class ArticleService {
   @Transactional
   public ArticleResource update(
       UUID id, ArticlePatchRequest request, RepresentationSelection selection) {
-    includes.requireSupported(selection);
     ArticleEntity article = lock(id);
     if (request.title() instanceof PatchPresence.Present<String>(var title)) {
       article.changeTitle(title);

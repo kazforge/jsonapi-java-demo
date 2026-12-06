@@ -71,8 +71,8 @@ class WebMvcIntegrationTest {
                         .accept(JSON_API)
                         .content(
                             """
-            {"data":{"type":"articles","attributes":{"title":"Created without ID"}}}
-            """))
+                            {"data":{"type":"articles","attributes":{"title":"Created without ID"}}}
+                            """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/articles/42"))
                 .andExpect(header().string("Vary", "Accept"))
@@ -81,6 +81,28 @@ class WebMvcIntegrationTest {
     assertEquals("articles", created.at("/data/type").asString());
     assertEquals("42", created.at("/data/id").asString());
     assertEquals("Created without ID", created.at("/data/attributes/title").asString());
+  }
+
+  @Test
+  void createsAnArticleWithAnEmptySelection() throws Exception {
+    var created =
+        body(
+            mvc.perform(
+                    post("/articles")
+                        .queryParam("include", "")
+                        .queryParam("fields[articles]", "")
+                        .contentType(JSON_API)
+                        .accept(JSON_API)
+                        .content(
+                            """
+                            {"data":{"type":"articles","attributes":{"title":"Sparse"}}}
+                            """))
+                .andExpect(status().isCreated())
+                .andReturn());
+    assertEquals("42", created.at("/data/id").asString());
+    assertFalse(created.path("data").has("attributes"));
+    assertTrue(created.path("included").isArray());
+    assertTrue(created.path("included").isEmpty());
   }
 
   @ParameterizedTest
