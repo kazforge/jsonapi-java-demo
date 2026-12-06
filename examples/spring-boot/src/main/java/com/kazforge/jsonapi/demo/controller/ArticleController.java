@@ -43,7 +43,8 @@ public class ArticleController {
   @GetMapping
   public JsonApiResponse<List<ArticleResource>> search(
       @Valid @JsonApiQueryParams ArticleQuery query, HttpServletRequest request) {
-    return collectionAssembler.assemble(articles.search(query), request);
+    return collectionAssembler.assemble(
+        articles.search(query), request.getRequestURI(), request.getParameterMap());
   }
 
   @PostMapping
