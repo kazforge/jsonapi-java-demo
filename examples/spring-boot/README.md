@@ -80,5 +80,5 @@ loads requested people in one batch; mapping does not fetch people.
 
 The HTTP tests use PostgreSQL 17 through Testcontainers and require Docker.
 
-Library guides: [Typed resource references](https://jsonapi.kazforge.com/core/0.9.0/resources/#typed-resource-references) ·
-[Validation and errors](https://jsonapi.kazforge.com/spring/0.11.0/validation-and-errors/)
+Library guides: [Typed resource references](https://jsonapi.kazforge.com/core/0.10.0/resources/#typed-resource-references) ·
+[Validation and errors](https://jsonapi.kazforge.com/spring/0.11.1/validation-and-errors/)

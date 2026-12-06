@@ -1,12 +1,18 @@
 package com.kazforge.jsonapi.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.kazforge.jsonapi.demo.service.ArticleService;
 import java.net.URI;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 class ErrorHandlingHttpTest extends HttpIntegrationTest {
+  @MockitoSpyBean private ArticleService articles;
+
   @Test
   void rejectsMalformedIdsWithoutLeakingInput() {
     String rejected = "private-not-a-uuid";
@@ -121,16 +127,6 @@ class ErrorHandlingHttpTest extends HttpIntegrationTest {
     assertThat(blank.at("/source/pointer").asString()).isEqualTo("/data/attributes/title");
 
     long totalBefore = getJson("/articles").at("/meta/total").asLong();
-    expectError(
-        client
-            .post()
-            .uri(URI.create("/articles?include=author.unknown"))
-            .contentType(JSON_API_TYPE)
-            .body(draftDocument("Must not be created"))
-            .exchange(),
-        400,
-        "DISALLOWED_INCLUDE_PATH");
-
     var missingAuthor =
         expectError(
             client
@@ -149,6 +145,52 @@ class ErrorHandlingHttpTest extends HttpIntegrationTest {
     assertThat(missingAuthor.at("/source/pointer").asString())
         .isEqualTo("/data/relationships/author/data");
     assertThat(getJson("/articles").at("/meta/total").asLong()).isEqualTo(totalBefore);
+  }
+
+  @Test
+  void rejectsMutationSelectionsBeforeCallingTheService() {
+    var before = getJson("/articles").path("data");
+    clearInvocations(articles);
+    var create =
+        expectError(
+            client
+                .post()
+                .uri(URI.create("/articles?include=author.unknown"))
+                .contentType(JSON_API_TYPE)
+                .body(draftDocument("Must not be created"))
+                .exchange(),
+            400,
+            "INVALID_INCLUDE_PATH");
+    assertThat(create.at("/source/parameter").asString()).isEqualTo("include");
+    assertThat(create.toString()).doesNotContain("author.unknown");
+
+    String id = SeedData.DRAFT_NOTES.toString();
+    var patch =
+        expectError(
+            client
+                .patch()
+                .uri(URI.create("/articles/" + id + "?fields%5Barticles%5D=unknown"))
+                .contentType(JSON_API_TYPE)
+                .body(patchDocument(id, "\"attributes\":{\"title\":\"Must not change\"}"))
+                .exchange(),
+            400,
+            "INVALID_FIELDSET_FIELD");
+    assertThat(patch.at("/source/parameter").asString()).isEqualTo("fields[articles]");
+    assertThat(patch.toString()).doesNotContain("unknown");
+
+    var linkage =
+        expectError(
+            client
+                .post()
+                .uri(URI.create("/articles/" + id + "/relationships/reviewers?include=author"))
+                .contentType(JSON_API_TYPE)
+                .body(linkage(SeedData.ADA))
+                .exchange(),
+            400,
+            "DISALLOWED_INCLUDE_PATH");
+    assertThat(linkage.at("/source/parameter").asString()).isEqualTo("include");
+    verifyNoInteractions(articles);
+    assertThat(getJson("/articles").path("data")).isEqualTo(before);
   }
 
   @Test
