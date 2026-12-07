@@ -3,6 +3,7 @@ package com.kazforge.jsonapi.demo.controller;
 import com.kazforge.jsonapi.core.model.ResourceIdentifier;
 import com.kazforge.jsonapi.core.validation.PrimaryDataContext;
 import com.kazforge.jsonapi.demo.mapper.PersonLinkageMapper;
+import com.kazforge.jsonapi.demo.service.ArticleReader;
 import com.kazforge.jsonapi.demo.service.ArticleService;
 import com.kazforge.jsonapi.spring.webmvc.JsonApiEndpoint;
 import com.kazforge.jsonapi.spring.webmvc.document.JsonApiToOneRelationship;
@@ -23,16 +24,19 @@ import org.springframework.web.bind.annotation.RestController;
 @JsonApiEndpoint(primaryDataContext = PrimaryDataContext.RELATIONSHIP)
 public class ArticleRelationshipController {
   private final ArticleService articles;
+  private final ArticleReader reader;
   private final PersonLinkageMapper linkage;
 
-  public ArticleRelationshipController(ArticleService articles, PersonLinkageMapper linkage) {
+  public ArticleRelationshipController(
+      ArticleService articles, ArticleReader reader, PersonLinkageMapper linkage) {
     this.articles = articles;
+    this.reader = reader;
     this.linkage = linkage;
   }
 
   @GetMapping("/author")
   public JsonApiToOneRelationship author(@PathVariable("id") UUID id) {
-    return linkage.toOne(articles.authorId(id));
+    return linkage.toOne(reader.authorId(id));
   }
 
   @PatchMapping("/author")
@@ -44,7 +48,7 @@ public class ArticleRelationshipController {
 
   @GetMapping("/reviewers")
   public List<ResourceIdentifier> reviewers(@PathVariable("id") UUID id) {
-    return linkage.toMany(articles.reviewerIds(id));
+    return linkage.toMany(reader.reviewerIds(id));
   }
 
   @PatchMapping("/reviewers")

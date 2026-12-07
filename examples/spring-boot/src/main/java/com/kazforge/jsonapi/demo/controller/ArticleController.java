@@ -5,6 +5,7 @@ import com.kazforge.jsonapi.demo.dto.ArticlePatchRequest;
 import com.kazforge.jsonapi.demo.dto.ArticleQuery;
 import com.kazforge.jsonapi.demo.dto.ArticleResource;
 import com.kazforge.jsonapi.demo.dto.PersonResource;
+import com.kazforge.jsonapi.demo.service.ArticleReader;
 import com.kazforge.jsonapi.demo.service.ArticleService;
 import com.kazforge.jsonapi.spring.webmvc.JsonApiEndpoint;
 import com.kazforge.jsonapi.spring.webmvc.JsonApiPatchTarget;
@@ -33,11 +34,15 @@ import org.springframework.web.util.UriComponentsBuilder;
 @JsonApiEndpoint
 public class ArticleController {
   private final ArticleService articles;
+  private final ArticleReader reader;
   private final ArticleCollectionAssembler collectionAssembler;
 
   public ArticleController(
-      ArticleService articles, ArticleCollectionAssembler collectionAssembler) {
+      ArticleService articles,
+      ArticleReader reader,
+      ArticleCollectionAssembler collectionAssembler) {
     this.articles = articles;
+    this.reader = reader;
     this.collectionAssembler = collectionAssembler;
   }
 
@@ -45,7 +50,7 @@ public class ArticleController {
   public JsonApiResponse<List<ArticleResource>> search(
       @Valid @JsonApiQueryParams ArticleQuery query, HttpServletRequest request) {
     return collectionAssembler.assemble(
-        articles.search(query), request.getRequestURI(), request.getParameterMap());
+        reader.search(query), request.getRequestURI(), request.getParameterMap());
   }
 
   @PostMapping
@@ -65,7 +70,7 @@ public class ArticleController {
 
   @GetMapping("/{id}")
   public ArticleResource get(@PathVariable("id") UUID id, JsonApiRequestContext context) {
-    return articles.get(id, context.representationSelection());
+    return reader.get(id, context.representationSelection());
   }
 
   @PatchMapping("/{id}")
@@ -85,11 +90,11 @@ public class ArticleController {
 
   @GetMapping("/{id}/author")
   public JsonApiNullableResponse<PersonResource> author(@PathVariable("id") UUID id) {
-    return JsonApiNullableResponse.of(articles.author(id));
+    return JsonApiNullableResponse.of(reader.author(id));
   }
 
   @GetMapping("/{id}/reviewers")
   public List<PersonResource> reviewers(@PathVariable("id") UUID id) {
-    return articles.reviewers(id);
+    return reader.reviewers(id);
   }
 }
