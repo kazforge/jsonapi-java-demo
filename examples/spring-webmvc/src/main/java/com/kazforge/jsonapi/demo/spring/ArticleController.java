@@ -1,6 +1,7 @@
 package com.kazforge.jsonapi.demo.spring;
 
 import com.kazforge.jsonapi.spring.webmvc.JsonApiEndpoint;
+import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /** Stateless example; real applications own persistence and identifier allocation. */
 @RestController
@@ -24,8 +26,13 @@ public final class ArticleController {
   }
 
   @PostMapping("/articles")
-  public ResponseEntity<Article> create(@RequestBody Article input) {
-    return ResponseEntity.created(URI.create("/articles/42"))
-        .body(new Article("42", input.title()));
+  public ResponseEntity<Article> create(@RequestBody Article input, HttpServletRequest request) {
+    Article article = new Article("42", input.title());
+    URI location =
+        UriComponentsBuilder.fromPath(request.getRequestURI())
+            .pathSegment(article.id())
+            .build(true)
+            .toUri();
+    return ResponseEntity.created(location).body(article);
   }
 }
