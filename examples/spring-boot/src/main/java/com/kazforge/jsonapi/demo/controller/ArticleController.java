@@ -33,16 +33,16 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequestMapping("/articles")
 @JsonApiEndpoint
 public class ArticleController {
-  private final ArticleService articles;
-  private final ArticleReader reader;
+  private final ArticleService articleService;
+  private final ArticleReader articleReader;
   private final ArticleCollectionAssembler collectionAssembler;
 
   public ArticleController(
-      ArticleService articles,
-      ArticleReader reader,
+      ArticleService articleService,
+      ArticleReader articleReader,
       ArticleCollectionAssembler collectionAssembler) {
-    this.articles = articles;
-    this.reader = reader;
+    this.articleService = articleService;
+    this.articleReader = articleReader;
     this.collectionAssembler = collectionAssembler;
   }
 
@@ -50,7 +50,7 @@ public class ArticleController {
   public JsonApiResponse<List<ArticleResource>> search(
       @Valid @JsonApiQueryParams ArticleQuery query, HttpServletRequest request) {
     return collectionAssembler.assemble(
-        reader.search(query), request.getRequestURI(), request.getParameterMap());
+        articleReader.search(query), request.getRequestURI(), request.getParameterMap());
   }
 
   @PostMapping
@@ -59,7 +59,7 @@ public class ArticleController {
       @Valid @RequestBody ArticleCreateRequest request,
       JsonApiRequestContext context,
       HttpServletRequest httpRequest) {
-    ArticleResource article = articles.create(request, context.representationSelection());
+    ArticleResource article = articleService.create(request, context.representationSelection());
     URI location =
         UriComponentsBuilder.fromPath(httpRequest.getRequestURI())
             .pathSegment(article.id().toString())
@@ -70,7 +70,7 @@ public class ArticleController {
 
   @GetMapping("/{id}")
   public ArticleResource get(@PathVariable("id") UUID id, JsonApiRequestContext context) {
-    return reader.get(id, context.representationSelection());
+    return articleReader.get(id, context.representationSelection());
   }
 
   @PatchMapping("/{id}")
@@ -79,22 +79,22 @@ public class ArticleController {
       @PathVariable("id") UUID id,
       @Valid @RequestBody ArticlePatchRequest request,
       JsonApiRequestContext context) {
-    return articles.update(id, request, context.representationSelection());
+    return articleService.update(id, request, context.representationSelection());
   }
 
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> delete(@PathVariable("id") UUID id) {
-    articles.delete(id);
+    articleService.delete(id);
     return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/{id}/author")
   public JsonApiNullableResponse<PersonResource> author(@PathVariable("id") UUID id) {
-    return JsonApiNullableResponse.of(reader.author(id));
+    return JsonApiNullableResponse.of(articleReader.author(id));
   }
 
   @GetMapping("/{id}/reviewers")
   public List<PersonResource> reviewers(@PathVariable("id") UUID id) {
-    return reader.reviewers(id);
+    return articleReader.reviewers(id);
   }
 }
