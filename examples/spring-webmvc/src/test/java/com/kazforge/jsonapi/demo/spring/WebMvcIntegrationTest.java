@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.net.URI;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,6 +82,30 @@ class WebMvcIntegrationTest {
     assertEquals("articles", created.at("/data/type").asString());
     assertEquals("42", created.at("/data/id").asString());
     assertEquals("Created without ID", created.at("/data/attributes/title").asString());
+  }
+
+  @Test
+  void followsCreatedArticleLocationWithTheOriginalEncodedPath() throws Exception {
+    var created =
+        mvc.perform(
+                post(URI.create("/publishing/art%69cles?include="))
+                    .contextPath("/publishing")
+                    .contentType(JSON_API)
+                    .accept(JSON_API)
+                    .content(
+                        """
+                        {"data":{"type":"articles","attributes":{"title":"Created"}}}
+                        """))
+            .andExpect(status().isCreated())
+            .andReturn();
+    String id = body(created).at("/data/id").asString();
+    String location = created.getResponse().getHeader("Location");
+    assertEquals("/publishing/art%69cles/" + id, location);
+    var fetched =
+        mvc.perform(get(URI.create(location)).contextPath("/publishing").accept(JSON_API))
+            .andExpect(status().isOk())
+            .andReturn();
+    assertEquals(id, body(fetched).at("/data/id").asString());
   }
 
   @Test

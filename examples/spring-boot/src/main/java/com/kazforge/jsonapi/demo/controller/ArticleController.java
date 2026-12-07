@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
 @RequestMapping("/articles")
@@ -50,9 +51,16 @@ public class ArticleController {
   @PostMapping
   @JsonApiEndpoint(allowClientGeneratedIds = false)
   public ResponseEntity<ArticleResource> create(
-      @Valid @RequestBody ArticleCreateRequest request, JsonApiRequestContext context) {
+      @Valid @RequestBody ArticleCreateRequest request,
+      JsonApiRequestContext context,
+      HttpServletRequest httpRequest) {
     ArticleResource article = articles.create(request, context.representationSelection());
-    return ResponseEntity.created(URI.create("/articles/" + article.id())).body(article);
+    URI location =
+        UriComponentsBuilder.fromPath(httpRequest.getRequestURI())
+            .pathSegment(article.id().toString())
+            .build(true)
+            .toUri();
+    return ResponseEntity.created(location).body(article);
   }
 
   @GetMapping("/{id}")
