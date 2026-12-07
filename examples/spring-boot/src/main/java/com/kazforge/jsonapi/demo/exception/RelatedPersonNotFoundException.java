@@ -1,14 +1,19 @@
 package com.kazforge.jsonapi.demo.exception;
 
 public class RelatedPersonNotFoundException extends RuntimeException {
-  private final String pointer;
-
-  public RelatedPersonNotFoundException(String pointer) {
-    super("Related person not found");
-    this.pointer = pointer;
+  public enum Relationship {
+    AUTHOR,
+    REVIEWERS
   }
 
-  public String pointer() {
-    return pointer;
+  private final Relationship relationship;
+
+  public RelatedPersonNotFoundException(Relationship relationship) {
+    super("Related person not found");
+    this.relationship = relationship;
+  }
+
+  public Relationship relationship() {
+    return relationship;
   }
 }
