@@ -16,9 +16,11 @@ import com.kazforge.jsonapi.demo.exception.ArticleNotFoundException;
 import com.kazforge.jsonapi.demo.exception.InvalidPersonIdentifierException;
 import com.kazforge.jsonapi.demo.exception.RelatedPersonNotFoundException;
 import com.kazforge.jsonapi.demo.mapper.ArticleMapper;
+import com.kazforge.jsonapi.demo.mapper.ArticleMapper.ArticleLinks;
 import com.kazforge.jsonapi.demo.mapper.PersonMapper;
 import com.kazforge.jsonapi.demo.repository.ArticleRepository;
 import com.kazforge.jsonapi.demo.repository.PersonRepository;
+import com.kazforge.jsonapi.mapping.ResourceReference;
 import com.kazforge.jsonapi.mapping.ResourceReference.ById;
 import com.kazforge.jsonapi.patch.PatchPresence;
 import com.kazforge.jsonapi.representation.RepresentationSelection;
@@ -181,13 +183,27 @@ public class ArticleService {
     Map<UUID, PersonResource> includedPeople = includedPeople(authorIds, reviewerIds, selection);
     return articles.stream()
         .map(
-            article ->
-                articleMapper.toResource(
-                    article,
-                    authorIds.get(article.getId()),
-                    reviewerIds.getOrDefault(article.getId(), List.of()),
-                    includedPeople))
+            article -> {
+              var id = article.getId();
+              var links =
+                  articleLinks(
+                      authorIds.get(id), reviewerIds.getOrDefault(id, List.of()), includedPeople);
+              return articleMapper.toResource(article, links);
+            })
         .toList();
+  }
+
+  private static ArticleLinks articleLinks(
+      @Nullable UUID authorId, List<UUID> reviewerIds, Map<UUID, PersonResource> includedPeople) {
+    var author = authorId == null ? null : personReference(authorId, includedPeople);
+    var reviewers = reviewerIds.stream().map(id -> personReference(id, includedPeople)).toList();
+    return new ArticleLinks(author, reviewers);
+  }
+
+  private static ResourceReference<PersonResource, UUID> personReference(
+      UUID id, Map<UUID, PersonResource> includedPeople) {
+    var person = includedPeople.get(id);
+    return person == null ? ResourceReference.ofId(id) : ResourceReference.ofResource(person);
   }
 
   private Map<UUID, UUID> authorIds(List<UUID> articleIds) {

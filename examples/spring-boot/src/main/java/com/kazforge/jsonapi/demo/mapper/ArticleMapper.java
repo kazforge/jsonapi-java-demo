@@ -7,7 +7,6 @@ import com.kazforge.jsonapi.demo.entity.ArticleEntity;
 import com.kazforge.jsonapi.mapping.ResourceReference;
 import com.kazforge.jsonapi.patch.PatchPresence;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
@@ -27,27 +26,17 @@ public class ArticleMapper {
     }
   }
 
-  public ArticleResource toResource(
-      ArticleEntity article,
-      @Nullable UUID authorId,
-      List<UUID> reviewerIds,
-      Map<UUID, PersonResource> includedPeople) {
-    ResourceReference<PersonResource, UUID> author =
-        authorId == null ? null : person(authorId, includedPeople);
-    List<ResourceReference<PersonResource, UUID>> reviewers =
-        reviewerIds.stream().map(reviewerId -> person(reviewerId, includedPeople)).toList();
+  public ArticleResource toResource(ArticleEntity article, ArticleLinks links) {
     return new ArticleResource(
         article.getId(),
         article.getTitle(),
         article.getBody(),
         article.getStatus(),
-        author,
-        reviewers);
+        links.author(),
+        links.reviewers());
   }
 
-  private ResourceReference<PersonResource, UUID> person(
-      UUID id, Map<UUID, PersonResource> includedPeople) {
-    var person = includedPeople.get(id);
-    return person == null ? ResourceReference.ofId(id) : ResourceReference.ofResource(person);
-  }
+  public record ArticleLinks(
+      @Nullable ResourceReference<PersonResource, UUID> author,
+      List<ResourceReference<PersonResource, UUID>> reviewers) {}
 }
