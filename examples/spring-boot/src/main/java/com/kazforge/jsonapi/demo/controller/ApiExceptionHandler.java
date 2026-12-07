@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.HandlerMethod;
 
 /** Application-owned errors for JSON:API controllers only; ordinary MVC keeps its handling. */
 @RestControllerAdvice(
@@ -23,12 +24,19 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class ApiExceptionHandler {
   @ExceptionHandler(RelatedPersonNotFoundException.class)
   ResponseEntity<JsonApiErrorResponse> relatedPersonNotFound(
-      RelatedPersonNotFoundException exception) {
+      RelatedPersonNotFoundException exception, HandlerMethod handler) {
+    String pointer =
+        handler.getBeanType() == ArticleRelationshipController.class
+            ? "/data"
+            : switch (exception.relationship()) {
+              case AUTHOR -> "/data/relationships/author/data";
+              case REVIEWERS -> "/data/relationships/reviewers/data";
+            };
     return error(
         HttpStatus.NOT_FOUND,
         "PERSON_NOT_FOUND",
         exception.getMessage(),
-        ErrorSource.builder().pointer(exception.pointer()).build());
+        ErrorSource.builder().pointer(pointer).build());
   }
 
   @ExceptionHandler(InvalidPersonIdentifierException.class)
@@ -38,7 +46,7 @@ public class ApiExceptionHandler {
         HttpStatus.BAD_REQUEST,
         "INVALID_PERSON_IDENTIFIER",
         exception.getMessage(),
-        ErrorSource.builder().pointer(exception.pointer()).build());
+        ErrorSource.builder().pointer("/data").build());
   }
 
   @ExceptionHandler(PublicationRequiresAuthorException.class)

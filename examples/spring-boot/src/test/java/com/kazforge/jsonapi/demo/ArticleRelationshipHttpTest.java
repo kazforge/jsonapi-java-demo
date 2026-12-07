@@ -3,6 +3,7 @@ package com.kazforge.jsonapi.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
@@ -146,15 +147,17 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
             .exchange(),
         400,
         "INVALID_PERSON_IDENTIFIER");
-    expectError(
-        client
-            .patch()
-            .uri(author)
-            .contentType(JSON_API_TYPE)
-            .body("{\"data\":{\"type\":\"people\",\"id\":\"not-a-uuid\"}}")
-            .exchange(),
-        400,
-        "INVALID_PERSON_IDENTIFIER");
+    var invalid =
+        expectError(
+            client
+                .patch()
+                .uri(author)
+                .contentType(JSON_API_TYPE)
+                .body("{\"data\":{\"type\":\"people\",\"id\":\"not-a-uuid\"}}")
+                .exchange(),
+            400,
+            "INVALID_PERSON_IDENTIFIER");
+    assertThat(invalid.at("/source/pointer").asString()).isEqualTo("/data");
     var missing =
         expectError(
             client
@@ -171,5 +174,45 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
     assertThat(ids(getJson("/people").path("data")))
         .containsExactly(
             SeedData.ADA.toString(), SeedData.GRACE.toString(), SeedData.URSULA.toString());
+  }
+
+  @Test
+  void preservesErrorPrecedenceWhenTheArticleAndPersonIdAreInvalid() {
+    String article = "/articles/00000000-0000-4000-8000-000000000000/relationships";
+    String person =
+        """
+        {"type":"people","id":"not-a-uuid"}
+        """
+            .strip();
+    client
+        .patch()
+        .uri(article + "/author")
+        .contentType(JSON_API_TYPE)
+        .body("{\"data\":" + person + "}")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
+
+    String reviewers = "{\"data\":[" + person + "]}";
+    for (var method : List.of(HttpMethod.PATCH, HttpMethod.POST)) {
+      client
+          .method(method)
+          .uri(article + "/reviewers")
+          .contentType(JSON_API_TYPE)
+          .body(reviewers)
+          .exchange()
+          .expectStatus()
+          .isNotFound();
+    }
+
+    expectError(
+        client
+            .method(HttpMethod.DELETE)
+            .uri(article + "/reviewers")
+            .contentType(JSON_API_TYPE)
+            .body(reviewers)
+            .exchange(),
+        400,
+        "INVALID_PERSON_IDENTIFIER");
   }
 }
