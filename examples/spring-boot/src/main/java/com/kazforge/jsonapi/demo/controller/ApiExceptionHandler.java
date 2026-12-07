@@ -2,17 +2,14 @@ package com.kazforge.jsonapi.demo.controller;
 
 import com.kazforge.jsonapi.core.model.ErrorObject;
 import com.kazforge.jsonapi.core.model.ErrorSource;
-import com.kazforge.jsonapi.demo.exception.InvalidPersonIdentifierException;
 import com.kazforge.jsonapi.demo.exception.InvalidQueryException;
 import com.kazforge.jsonapi.demo.exception.PublicationRequiresAuthorException;
-import com.kazforge.jsonapi.demo.exception.RelatedPersonNotFoundException;
 import com.kazforge.jsonapi.spring.webmvc.error.JsonApiErrorResponse;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.HandlerMethod;
 
 /** Application-owned errors for JSON:API controllers only; ordinary MVC keeps its handling. */
 @RestControllerAdvice(
@@ -22,33 +19,6 @@ import org.springframework.web.method.HandlerMethod;
       PersonController.class
     })
 public class ApiExceptionHandler {
-  @ExceptionHandler(RelatedPersonNotFoundException.class)
-  ResponseEntity<JsonApiErrorResponse> relatedPersonNotFound(
-      RelatedPersonNotFoundException exception, HandlerMethod handler) {
-    String pointer =
-        handler.getBeanType() == ArticleRelationshipController.class
-            ? "/data"
-            : switch (exception.relationship()) {
-              case AUTHOR -> "/data/relationships/author/data";
-              case REVIEWERS -> "/data/relationships/reviewers/data";
-            };
-    return error(
-        HttpStatus.NOT_FOUND,
-        "PERSON_NOT_FOUND",
-        exception.getMessage(),
-        ErrorSource.builder().pointer(pointer).build());
-  }
-
-  @ExceptionHandler(InvalidPersonIdentifierException.class)
-  ResponseEntity<JsonApiErrorResponse> invalidPersonIdentifier(
-      InvalidPersonIdentifierException exception) {
-    return error(
-        HttpStatus.BAD_REQUEST,
-        "INVALID_PERSON_IDENTIFIER",
-        exception.getMessage(),
-        ErrorSource.builder().pointer("/data").build());
-  }
-
   @ExceptionHandler(PublicationRequiresAuthorException.class)
   ResponseEntity<JsonApiErrorResponse> publicationRequiresAuthor(
       PublicationRequiresAuthorException exception) {
@@ -64,7 +34,7 @@ public class ApiExceptionHandler {
         ErrorSource.builder().parameter(exception.parameter()).build());
   }
 
-  private static ResponseEntity<JsonApiErrorResponse> error(
+  static ResponseEntity<JsonApiErrorResponse> error(
       HttpStatus status, String code, String title, @Nullable ErrorSource source) {
     var error =
         ErrorObject.builder()
