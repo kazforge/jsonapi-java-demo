@@ -1,6 +1,5 @@
 package com.kazforge.jsonapi.demo.entity;
 
-import com.kazforge.jsonapi.demo.exception.PublicationRequiresAuthorException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -89,12 +88,6 @@ public class ArticleEntity {
 
   public void assignAuthor(@Nullable PersonEntity author) {
     this.author = author;
-  }
-
-  public void requirePublishable() {
-    if (status == ArticleStatus.PUBLISHED && author == null) {
-      throw new PublicationRequiresAuthorException();
-    }
   }
 
   public void replaceReviewers(Collection<PersonEntity> people) {

@@ -99,4 +99,67 @@ class ArticleLifecycleHttpTest extends HttpIntegrationTest {
     assertThat(getJson("/people/" + SeedData.URSULA).at("/data/attributes/name").asString())
         .isEqualTo("Ursula K. Le Guin");
   }
+
+  @Test
+  void requiresAnAuthorOnlyForPublishedArticles() {
+    long totalBefore = getJson("/articles").at("/meta/total").asLong();
+    expectError(
+        client
+            .post()
+            .uri("/articles")
+            .contentType(JSON_API_TYPE)
+            .body(
+                """
+                {"data":{"type":"articles","attributes":{"title":"No author","status":"PUBLISHED"}}}
+                """)
+            .exchange(),
+        409,
+        "AUTHOR_REQUIRED");
+    assertThat(getJson("/articles").at("/meta/total").asLong()).isEqualTo(totalBefore);
+
+    String id = createArticle(draftDocument("Ready to publish"));
+    expectError(
+        client
+            .patch()
+            .uri("/articles/{id}", id)
+            .contentType(JSON_API_TYPE)
+            .body(
+                patchDocument(
+                    id,
+                    """
+                    "attributes":{"status":"PUBLISHED"}
+                    """))
+            .exchange(),
+        409,
+        "AUTHOR_REQUIRED");
+    assertThat(article(id).at("/data/attributes/status").asString()).isEqualTo("DRAFT");
+
+    client
+        .patch()
+        .uri("/articles/{id}", id)
+        .contentType(JSON_API_TYPE)
+        .body(
+            patchDocument(
+                id,
+                """
+                "attributes":{"status":"PUBLISHED"},
+                "relationships":{"author":{"data":{"type":"people","id":"%s"}}}
+                """
+                    .formatted(SeedData.ADA)))
+        .exchange()
+        .expectStatus()
+        .isOk();
+
+    String authorLink = "/articles/" + id + "/relationships/author";
+    expectError(
+        client
+            .patch()
+            .uri(authorLink)
+            .contentType(JSON_API_TYPE)
+            .body("{\"data\":null}")
+            .exchange(),
+        409,
+        "AUTHOR_REQUIRED");
+    assertThat(getJson(authorLink).at("/data/id").asString()).isEqualTo(SeedData.ADA.toString());
+  }
 }

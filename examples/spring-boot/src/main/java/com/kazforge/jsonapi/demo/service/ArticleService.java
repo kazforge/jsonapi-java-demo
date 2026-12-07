@@ -14,6 +14,7 @@ import com.kazforge.jsonapi.demo.entity.ArticleStatus;
 import com.kazforge.jsonapi.demo.entity.PersonEntity;
 import com.kazforge.jsonapi.demo.exception.ArticleNotFoundException;
 import com.kazforge.jsonapi.demo.exception.InvalidPersonIdentifierException;
+import com.kazforge.jsonapi.demo.exception.PublicationRequiresAuthorException;
 import com.kazforge.jsonapi.demo.exception.RelatedPersonNotFoundException;
 import com.kazforge.jsonapi.demo.mapper.ArticleMapper;
 import com.kazforge.jsonapi.demo.mapper.ArticleMapper.ArticleLinks;
@@ -87,7 +88,7 @@ public class ArticleService {
     var article = new ArticleEntity(UUID.randomUUID(), request.title(), request.body(), status);
     var author = request.author();
     article.assignAuthor(resolveAuthor(author == null ? null : author.id(), AUTHOR_POINTER));
-    article.requirePublishable();
+    validatePublication(article);
     if (request.reviewers() != null) {
       var reviewerIds = request.reviewers().stream().map(ById::id).collect(toSet());
       article.replaceReviewers(resolveReviewers(reviewerIds, REVIEWERS_POINTER));
@@ -103,7 +104,7 @@ public class ArticleService {
     if (request.author() instanceof PatchPresence.Present(var author)) {
       article.assignAuthor(resolveAuthor(author == null ? null : author.id(), AUTHOR_POINTER));
     }
-    article.requirePublishable();
+    validatePublication(article);
     if (request.reviewers() instanceof PatchPresence.Present(var reviewers)) {
       var reviewerIds = reviewers.stream().map(ById::id).collect(toSet());
       article.replaceReviewers(resolveReviewers(reviewerIds, REVIEWERS_POINTER));
@@ -145,7 +146,7 @@ public class ArticleService {
   public void replaceAuthor(UUID id, @Nullable ResourceIdentifier author) {
     ArticleEntity article = lock(id);
     article.assignAuthor(resolveAuthor(author == null ? null : personId(author), LINKAGE_POINTER));
-    article.requirePublishable();
+    validatePublication(article);
   }
 
   @Transactional
@@ -162,6 +163,12 @@ public class ArticleService {
   public void removeReviewers(UUID id, List<ResourceIdentifier> reviewers) {
     Set<UUID> personIds = linkageIds(reviewers);
     lock(id).removeReviewers(personIds);
+  }
+
+  private static void validatePublication(ArticleEntity article) {
+    if (article.getStatus() == ArticleStatus.PUBLISHED && article.getAuthor() == null) {
+      throw new PublicationRequiresAuthorException();
+    }
   }
 
   private ArticleEntity find(UUID id) {
