@@ -8,21 +8,20 @@ import com.kazforge.jsonapi.mapping.ResourceReference;
 import com.kazforge.jsonapi.patch.PatchPresence;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ArticleMapper {
   public void applyPatchAttributes(ArticlePatchRequest request, ArticleEntity article) {
-    ifPresent(request.title(), article::setTitle);
-    ifPresent(request.body(), article::setBody);
-    ifPresent(request.status(), article::setStatus);
-  }
-
-  private static <T> void ifPresent(PatchPresence<T> member, Consumer<T> setter) {
-    if (member instanceof PatchPresence.Present<T>(var value)) {
-      setter.accept(value);
+    if (request.title() != null) {
+      article.setTitle(request.title());
+    }
+    if (request.body() instanceof PatchPresence.Present(var body)) {
+      article.setBody(body);
+    }
+    if (request.status() != null) {
+      article.setStatus(request.status());
     }
   }
 

@@ -9,7 +9,6 @@ import com.kazforge.jsonapi.demo.entity.ArticleEntity;
 import com.kazforge.jsonapi.demo.entity.ArticleStatus;
 import com.kazforge.jsonapi.mapping.ResourceReference.ById;
 import com.kazforge.jsonapi.patch.PatchPresence;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -20,13 +19,14 @@ import org.jspecify.annotations.Nullable;
 @JsonApiResource(type = ArticleResource.TYPE)
 public record ArticlePatchRequest(
     @JsonApiId UUID id,
+    // @NotBlank would also reject an omitted title, which binds as Java null.
     @JsonApiAttribute
-        PatchPresence<
-                @NotBlank @Size(max = ArticleEntity.MAX_TITLE_LENGTH)
-                @Pattern(regexp = PublishingLimits.VALID_TEXT) String>
-            title,
+        @Size(max = ArticleEntity.MAX_TITLE_LENGTH)
+        @Pattern(regexp = "(?s).*\\P{javaWhitespace}.*")
+        @Pattern(regexp = PublishingLimits.VALID_TEXT)
+        @Nullable String title,
     @JsonApiAttribute
         PatchPresence<@Pattern(regexp = PublishingLimits.VALID_TEXT) @Nullable String> body,
-    @JsonApiAttribute PatchPresence<@NotNull ArticleStatus> status,
+    @JsonApiAttribute @Nullable ArticleStatus status,
     @JsonApiRelationship PatchPresence<@Nullable ById<PersonResource, UUID>> author,
     @JsonApiRelationship PatchPresence<@NotNull List<ById<PersonResource, UUID>>> reviewers) {}
