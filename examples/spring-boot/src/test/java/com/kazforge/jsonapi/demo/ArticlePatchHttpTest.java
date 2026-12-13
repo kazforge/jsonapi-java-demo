@@ -73,15 +73,17 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
             "INVALID_FIELD");
     assertThat(nullTitle.at("/source/pointer").asString()).isEqualTo("/data/attributes/title");
 
-    expectError(
-        client
-            .patch()
-            .uri("/articles/{id}", id)
-            .contentType(JSON_API_TYPE)
-            .body(patchDocument(id, "\"attributes\":{\"status\":null}"))
-            .exchange(),
-        400,
-        "INVALID_FIELD");
+    var nullStatus =
+        expectError(
+            client
+                .patch()
+                .uri("/articles/{id}", id)
+                .contentType(JSON_API_TYPE)
+                .body(patchDocument(id, "\"attributes\":{\"status\":null}"))
+                .exchange(),
+            400,
+            "INVALID_FIELD");
+    assertThat(nullStatus.at("/source/pointer").asString()).isEqualTo("/data/attributes/status");
 
     expectError(
         client
