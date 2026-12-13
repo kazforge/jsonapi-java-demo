@@ -58,10 +58,12 @@ absent reviewers are idempotent. Removing linkage never deletes people.
 - Resource PATCH requires the addressed type and an exact, case-sensitive ID
   match. Omit members to leave them unchanged. Use `null` to clear `body` or
   `author`, and `[]` to clear reviewers.
-- [`PatchPresence`](https://jsonapi.kazforge.com/core/1.1.0/patches/#typed-update-presence)
-  lets validation distinguish omitted `title` and `status` from explicit `null`.
-  Sending either as `null` returns `400 INVALID_FIELD` with a pointer to the
-  attribute. Ordinary PATCH attributes would return `UNSUPPORTED_ATTRIBUTE_VALUE` instead.
+- The [PATCH DTO](src/main/java/com/kazforge/jsonapi/demo/dto/ArticlePatchRequest.java)
+  uses ordinary `String` and `ArticleStatus` fields for `title` and `status`.
+  Java `null` means omitted. Explicit JSON `null` returns `400 UNSUPPORTED_ATTRIBUTE_VALUE`
+  with a pointer to the attribute. A blank title still returns `400 INVALID_FIELD`.
+  [`PatchPresence`](https://jsonapi.kazforge.com/core/1.1.0/patches/#typed-update-presence)
+  distinguishes omitted `body` and relationships from explicit updates and clears.
 - `GET /articles` accepts `filter[status]`, `sort=title,-status` and
   `page[number]`/`page[size]` (default 1/20, maximum 100). Sorting always breaks
   ties by ID. `meta.total` counts matches and page links preserve the rest of the
