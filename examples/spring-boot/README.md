@@ -26,6 +26,21 @@ Liquibase creates the schema and seeds the data. If port 5432 is busy, set `POST
 docker compose -f examples/spring-boot/compose.yaml down -v
 ```
 
+## Optional OpenAPI preview
+
+The default build uses the released starter. To try the draft integration, start PostgreSQL
+as above and point Gradle at the unpacked private preview repository. The bundle supplies
+matching Core and Spring snapshots. Only JSON:API snapshot coordinates use this directory.
+
+```sh
+./gradlew -PjsonapiPreviewRepository=/absolute/path/to/KAZ-14/repository :examples:spring-boot:bootRun
+```
+
+Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) or inspect
+[/v3/api-docs](http://localhost:8080/v3/api-docs). Compare article POST, PATCH and
+collection GET with [requests.http](requests.http). Typed query parameters, business
+errors and relationship routes still need application documentation.
+
 ## Seed data
 
 | Resource | ID | Notes |
