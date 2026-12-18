@@ -4,9 +4,17 @@ pluginManagement {
     }
 }
 
+val previewRepository = providers.gradleProperty("jsonapiPreviewRepository")
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        previewRepository.orNull?.let { directory ->
+            exclusiveContent {
+                forRepository { maven { url = uri(directory) } }
+                filter { includeVersionByRegex("com[.]kazforge", "jsonapi-java-.*", ".*-SNAPSHOT") }
+            }
+        }
         mavenCentral()
     }
 }
