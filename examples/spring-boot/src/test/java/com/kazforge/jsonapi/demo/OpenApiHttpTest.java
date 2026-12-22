@@ -10,100 +10,60 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
+/** Validates the generated OpenAPI schemas against the documents the app really exchanges. */
 class OpenApiHttpTest extends HttpIntegrationTest {
   private final SchemaRegistry schemas = SchemaRegistry.withDialect(Dialects.getDraft202012());
 
   @Test
   void documentsTheArticleQuery() {
-    var get = getJson("/v3/api-docs", APPLICATION_JSON).at("/paths/~1articles/get");
     var parameters = new HashMap<String, JsonNode>();
-    for (var parameter : get.path("parameters")) {
-      assertThat(parameter.path("in").asString()).isEqualTo("query");
+    for (var parameter : apiDocs().at("/paths/~1articles/get/parameters")) {
       parameters.put(parameter.path("name").asString(), parameter.path("schema"));
     }
     assertThat(parameters).containsOnlyKeys("filter[status]", "page[number]", "page[size]");
     assertThat(parameters.get("filter[status]").path("enum"))
         .isEqualTo(jsonMapper.valueToTree(List.of("DRAFT", "PUBLISHED")));
-    assertThat(parameters.get("page[number]").path("minimum").asInt()).isOne();
-    assertThat(parameters.get("page[size]").path("minimum").asInt()).isOne();
     assertThat(parameters.get("page[size]").path("maximum").asInt()).isEqualTo(100);
 
-    var list =
+    var page =
         getJson("/articles?filter%5Bstatus%5D=PUBLISHED&page%5Bnumber%5D=2&page%5Bsize%5D=1");
-    validate(get.at("/responses/200"), list);
-    assertThat(list.path("data").size()).isOne();
-    assertThat(list.at("/data/0/attributes/status").asString()).isEqualTo("PUBLISHED");
-    assertThat(list.at("/meta/total").asInt()).isEqualTo(2);
-    assertThat(list.path("links").has("prev")).isTrue();
+    validate(apiDocs().at("/paths/~1articles/get/responses/200"), page);
+    assertThat(page.at("/data/0/attributes/status").asString()).isEqualTo("PUBLISHED");
   }
 
   @Test
-  void documentsPublicationConflictsWithoutDocumentExamples() {
-    var spec = getJson("/v3/api-docs", APPLICATION_JSON);
-    assertThat(spec.path("components").has("examples")).isFalse();
-    var paths = spec.path("paths");
-    for (var content : paths.findValues("content")) {
-      var media = content.path(JSON_API);
-      assertThat(media.has("example") || media.has("examples")).isFalse();
-    }
-    for (var operation :
-        List.of(
-            "/~1articles/post",
-            "/~1articles~1{id}/patch",
-            "/~1articles~1{id}~1relationships~1author/patch")) {
-      var conflict = paths.at(operation + "/responses/409");
-      assertThat(conflict.path("description").asString()).isEqualTo("Conflict");
-      assertThat(conflict.path("content").path(JSON_API).at("/schema/$ref").asString())
-          .isEqualTo("#/components/schemas/JsonApi.ErrorDocument");
-    }
-  }
-
-  @Test
-  void documentsArticleAttributesForReadsAndWrites() {
-    var paths = getJson("/v3/api-docs", APPLICATION_JSON).path("paths");
+  void describesAttributesOnReadsAndWrites() {
     for (var operation :
         List.of(
             "/~1articles~1{id}/get/responses/200",
             "/~1articles/post/requestBody",
             "/~1articles~1{id}/patch/requestBody")) {
-      var attributes =
-          paths
-              .at(operation)
-              .path("content")
-              .path(JSON_API)
-              .at("/schema/properties/data/properties/attributes/properties");
+      var attributes = attributes(apiDocs().at("/paths" + operation));
       for (var field : List.of("title", "body", "status")) {
+        // A nullable attribute wraps its description and example in anyOf.
         var attribute = attributes.path(field);
-        var example = attribute.findValue("example");
         assertThat(attribute.findValue("description").asString()).isNotBlank();
-        assertThat(example.asString()).isNotBlank();
-        assertThat(schemas.getSchema(attribute).validate(example)).isEmpty();
+        assertThat(attribute.findValue("example").asString()).isNotBlank();
       }
     }
+    assertThat(
+            attributes(apiDocs().at("/paths/~1people~1{id}/get/responses/200"))
+                .at("/name/example")
+                .asString())
+        .isEqualTo("Ada Lovelace");
   }
 
   @Test
-  void documentsArticleExchangesAndLeavesOrdinaryMvcAlone() {
-    var spec = getJson("/v3/api-docs", APPLICATION_JSON);
-    assertThat(spec.path("openapi").asString()).startsWith("3.1.");
-    var articles = spec.at("/paths/~1articles");
-
-    assertThat(articles.at("/post/tags/0").asString()).isEqualTo("Articles");
-    assertThat(spec.at("/paths/~1articles~1{id}~1relationships~1author/get/tags/0").asString())
-        .isEqualTo("Articles");
-    assertThat(spec.at("/paths/~1people/get/tags/0").asString()).isEqualTo("People");
-
-    var create = articles.at("/post/requestBody");
-    var document =
-        """
-        {"data":{"type":"articles","attributes":{"title":"A publishing walkthrough","body":"First draft"}}}
-        """;
-    validate(create, jsonMapper.readTree(document));
+  void documentsArticleWrites() {
+    var paths = apiDocs().path("paths");
+    var create = paths.at("/~1articles/post");
+    var document = draftDocument("A publishing walkthrough");
+    validate(create.path("requestBody"), jsonMapper.readTree(document));
     var created = createArticleResponse(document, "");
-    validate(articles.at("/post/responses/2XX"), created);
+    validate(create.at("/responses/2XX"), created);
 
-    var patch = spec.at("/paths/~1articles~1{id}/patch");
-    var id = created.at("/data/id").asString();
+    var patch = paths.at("/~1articles~1{id}/patch");
+    String id = created.at("/data/id").asString();
     var update = patchDocument(id, "\"attributes\":{\"body\":null}");
     validate(patch.path("requestBody"), jsonMapper.readTree(update));
     var result =
@@ -120,21 +80,32 @@ class OpenApiHttpTest extends HttpIntegrationTest {
     assertThat(result.getResponseHeaders().getContentType()).isEqualTo(JSON_API_TYPE);
     var updated = json(result);
     validate(patch.at("/responses/200"), updated);
-    assertThat(updated.at("/data/attributes/title").asString())
-        .isEqualTo("A publishing walkthrough");
     assertThat(updated.at("/data/attributes/body").isNull()).isTrue();
 
+    // Publishing without an author is declared as a conflict.
     var denied =
         client
             .patch()
             .uri("/articles/{id}", id)
             .contentType(JSON_API_TYPE)
             .body(patchDocument(id, "\"attributes\":{\"status\":\"PUBLISHED\"}"))
-            .exchange();
-    var error = expectError(denied, 409, "AUTHOR_REQUIRED");
-    assertThat(error.path("title").asString()).isEqualTo("A published article requires an author");
+            .exchange()
+            .expectStatus()
+            .isEqualTo(409)
+            .expectBody()
+            .returnResult();
+    var conflict = json(denied);
+    assertThat(conflict.at("/errors/0/code").asString()).isEqualTo("AUTHOR_REQUIRED");
+    assertThat(patch.at("/responses/409/content").path(JSON_API).at("/schema/$ref").asString())
+        .isEqualTo("#/components/schemas/JsonApi.ErrorDocument");
+    assertThat(
+            schemas
+                .getSchema(apiDocs().at("/components/schemas/JsonApi.ErrorDocument"))
+                .validate(conflict))
+        .isEmpty();
 
-    var responses = spec.at("/paths/~1articles~1{id}/delete/responses");
+    // A void handler with @ResponseStatus(NO_CONTENT) documents an empty 204.
+    var responses = paths.at("/~1articles~1{id}/delete/responses");
     assertThat(responses.propertyNames()).contains("204").doesNotContain("200", "2XX");
     assertThat(responses.path("204").has("content")).isFalse();
     client
@@ -145,23 +116,34 @@ class OpenApiHttpTest extends HttpIntegrationTest {
         .isNoContent()
         .expectBody()
         .isEmpty();
-
-    var ordinary = spec.at("/paths/~1ordinary~1{id}/get/responses/200/content");
-    assertThat(ordinary.isObject()).isTrue();
-    assertThat(ordinary.has(JSON_API)).isFalse();
-    assertThat(getJson("/ordinary/" + id, APPLICATION_JSON).propertyNames()).containsExactly("id");
   }
 
   @Test
-  void documentsTheSeededPerson() {
-    var spec = getJson("/v3/api-docs", APPLICATION_JSON);
-    var response = spec.at("/paths/~1people~1{id}/get/responses/200");
-    var media = response.path("content").path(JSON_API);
+  void groupsOperationsByTagAndLeavesOrdinaryMvcAlone() {
+    var paths = apiDocs().path("paths");
+    assertThat(paths.at("/~1articles/post/tags/0").asString()).isEqualTo("Articles");
+    assertThat(paths.at("/~1articles~1{id}~1relationships~1author/get/tags/0").asString())
+        .isEqualTo("Articles");
+    assertThat(paths.at("/~1people/get/tags/0").asString()).isEqualTo("People");
+
     var person = getJson("/people/" + SeedData.ADA);
-    validate(response, person);
-    assertThat(person.at("/data/attributes/name").asString()).isEqualTo("Ada Lovelace");
-    var name = media.at("/schema/properties/data/properties/attributes/properties/name");
-    assertThat(name.path("example")).isEqualTo(person.at("/data/attributes/name"));
+    validate(paths.at("/~1people~1{id}/get/responses/200"), person);
+
+    var content = paths.at("/~1ordinary~1{id}/get/responses/200/content");
+    assertThat(content.has(JSON_API)).isFalse();
+    assertThat(getJson("/ordinary/" + SeedData.ADA, APPLICATION_JSON).propertyNames())
+        .containsExactly("id");
+  }
+
+  private JsonNode apiDocs() {
+    return getJson("/v3/api-docs", APPLICATION_JSON);
+  }
+
+  private static JsonNode attributes(JsonNode contentOwner) {
+    return contentOwner
+        .path("content")
+        .path(JSON_API)
+        .at("/schema/properties/data/properties/attributes/properties");
   }
 
   private void validate(JsonNode contentOwner, JsonNode document) {

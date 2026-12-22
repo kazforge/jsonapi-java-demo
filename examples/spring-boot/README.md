@@ -28,10 +28,9 @@ docker compose -f examples/spring-boot/compose.yaml down -v
 
 ## OpenAPI 3.1
 
-The app uses `jsonapi-java-springdoc` alongside the starter. Open
-[Swagger UI](http://localhost:8080/swagger-ui/index.html) or inspect
-[/v3/api-docs](http://localhost:8080/v3/api-docs). Compare the article collection,
-create and PATCH schemas with [requests.http](requests.http).
+The app documents its JSON:API endpoints with `jsonapi-java-springdoc`. Browse the
+Articles and People operations in [Swagger UI](http://localhost:8080/swagger-ui/index.html),
+or read the generated document at [/v3/api-docs](http://localhost:8080/v3/api-docs).
 
 ## Seed data
 

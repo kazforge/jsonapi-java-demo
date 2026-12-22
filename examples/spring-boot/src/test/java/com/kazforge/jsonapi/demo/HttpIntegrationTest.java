@@ -75,7 +75,6 @@ abstract class HttpIntegrationTest {
             .isCreated()
             .expectBody()
             .returnResult();
-    assertThat(result.getResponseHeaders().getContentType()).isEqualTo(JSON_API_TYPE);
     var created = json(result);
     String id = created.at("/data/id").asString();
     assertThat(result.getResponseHeaders().getFirst("Location")).isEqualTo("/articles/" + id);

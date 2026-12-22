@@ -4,7 +4,6 @@ import com.kazforge.jsonapi.demo.dto.PersonResource;
 import com.kazforge.jsonapi.demo.service.PersonService;
 import com.kazforge.jsonapi.spring.webmvc.JsonApiEndpoint;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +30,6 @@ public class PersonController {
   }
 
   @Operation(summary = "Get a person")
-  @ApiResponse(responseCode = "200", description = "OK")
   @GetMapping("/{id}")
   public PersonResource get(@PathVariable("id") UUID id) {
     return people.get(id);
