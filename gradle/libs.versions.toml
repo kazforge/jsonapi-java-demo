@@ -1,6 +1,6 @@
 [versions]
 
-jsonapi = "1.2.0"
+jsonapi = "1.2.0-5355a440df08fa8e7e017e7b20c9a154b866e709-SNAPSHOT"
 jsonapi-spring = "1.2.0-27043a474ef5080980d99f74b7f31c298555cb07-SNAPSHOT"
 spring-boot = "4.2.0"
 spring = "7.1.1"
