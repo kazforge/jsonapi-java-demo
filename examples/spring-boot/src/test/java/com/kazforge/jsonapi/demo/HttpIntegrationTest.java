@@ -34,7 +34,7 @@ abstract class HttpIntegrationTest {
   protected static final MediaType JSON_API_TYPE = MediaType.parseMediaType(JSON_API);
 
   @LocalServerPort private int port;
-  @Autowired private JsonMapper jsonMapper;
+  @Autowired protected JsonMapper jsonMapper;
   private final List<String> createdArticleIds = new ArrayList<>();
   protected RestTestClient client;
 
@@ -60,6 +60,10 @@ abstract class HttpIntegrationTest {
   }
 
   protected String createArticle(String document, String query) {
+    return createArticleResponse(document, query).at("/data/id").asString();
+  }
+
+  protected JsonNode createArticleResponse(String document, String query) {
     var result =
         client
             .post()
@@ -75,20 +79,25 @@ abstract class HttpIntegrationTest {
     String id = created.at("/data/id").asString();
     assertThat(result.getResponseHeaders().getFirst("Location")).isEqualTo("/articles/" + id);
     createdArticleIds.add(id);
-    return id;
+    return created;
   }
 
   protected JsonNode getJson(String path) {
+    return getJson(path, JSON_API_TYPE);
+  }
+
+  protected JsonNode getJson(String path, MediaType mediaType) {
     var result =
         client
             .get()
             .uri(URI.create(path))
+            .accept(mediaType)
             .exchange()
             .expectStatus()
             .isOk()
             .expectBody()
             .returnResult();
-    assertThat(result.getResponseHeaders().getContentType()).isEqualTo(JSON_API_TYPE);
+    assertThat(result.getResponseHeaders().getContentType()).isEqualTo(mediaType);
     return json(result);
   }
 

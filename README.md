@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/kazforge/jsonapi-java-demo/actions/workflows/build.yml/badge.svg)](https://github.com/kazforge/jsonapi-java-demo/actions/workflows/build.yml)
 
-Run examples of [jsonapi-java](https://jsonapi.kazforge.com/) with released artifacts from Maven Central.
+Run examples of [jsonapi-java](https://jsonapi.kazforge.com/) with artifacts from Maven Central.
 
 ## Get started
 

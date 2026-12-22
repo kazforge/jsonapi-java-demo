@@ -7,6 +7,9 @@ import com.kazforge.jsonapi.demo.service.ArticleReader;
 import com.kazforge.jsonapi.demo.service.ArticleService;
 import com.kazforge.jsonapi.spring.webmvc.JsonApiEndpoint;
 import com.kazforge.jsonapi.spring.webmvc.document.JsonApiToOneRelationship;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Articles")
 @RestController
 @RequestMapping("/articles/{id}/relationships")
 @JsonApiEndpoint(primaryDataContext = PrimaryDataContext.RELATIONSHIP)
@@ -34,11 +38,14 @@ public class ArticleRelationshipController {
     this.linkage = linkage;
   }
 
+  @Operation(summary = "Get the author's identifier")
   @GetMapping("/author")
   public JsonApiToOneRelationship author(@PathVariable("id") UUID id) {
     return linkage.toOne(articleReader.authorId(id));
   }
 
+  @Operation(summary = "Set or clear the author")
+  @ApiResponse(responseCode = "409", description = "Conflict")
   @PatchMapping("/author")
   public ResponseEntity<Void> replaceAuthor(
       @PathVariable("id") UUID id, @RequestBody JsonApiToOneRelationship author) {
@@ -46,11 +53,13 @@ public class ArticleRelationshipController {
     return ResponseEntity.noContent().build();
   }
 
+  @Operation(summary = "List reviewer identifiers")
   @GetMapping("/reviewers")
   public List<ResourceIdentifier> reviewers(@PathVariable("id") UUID id) {
     return linkage.toMany(articleReader.reviewerIds(id));
   }
 
+  @Operation(summary = "Replace all reviewers")
   @PatchMapping("/reviewers")
   public ResponseEntity<Void> replaceReviewers(
       @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {
@@ -58,6 +67,7 @@ public class ArticleRelationshipController {
     return ResponseEntity.noContent().build();
   }
 
+  @Operation(summary = "Add reviewers")
   @PostMapping("/reviewers")
   public ResponseEntity<Void> addReviewers(
       @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {
@@ -65,6 +75,7 @@ public class ArticleRelationshipController {
     return ResponseEntity.noContent().build();
   }
 
+  @Operation(summary = "Remove selected reviewers")
   @DeleteMapping("/reviewers")
   public ResponseEntity<Void> removeReviewers(
       @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {

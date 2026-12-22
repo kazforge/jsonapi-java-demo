@@ -1,6 +1,6 @@
 # Spring Boot reference application
 
-An article publishing API built with the released JSON:API Spring Boot starter and PostgreSQL. The [version catalog](../../gradle/libs.versions.toml) lists the dependencies.
+An article publishing API built with the JSON:API Spring Boot starter and PostgreSQL. The [version catalog](../../gradle/libs.versions.toml) lists the dependencies.
 
 ## Run locally
 
@@ -25,6 +25,12 @@ Liquibase creates the schema and seeds the data. If port 5432 is busy, set `POST
 ```sh
 docker compose -f examples/spring-boot/compose.yaml down -v
 ```
+
+## OpenAPI 3.1
+
+The app documents its JSON:API endpoints with `jsonapi-java-springdoc`. Browse the
+Articles and People operations in [Swagger UI](http://localhost:8080/swagger-ui/index.html),
+or read the generated document at [/v3/api-docs](http://localhost:8080/v3/api-docs).
 
 ## Seed data
 
