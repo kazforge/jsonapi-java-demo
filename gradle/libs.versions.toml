@@ -3,7 +3,7 @@
 jsonapi = "1.2.0"
 jsonapi-spring = "1.2.0-27043a474ef5080980d99f74b7f31c298555cb07-SNAPSHOT"
 spring-boot = "4.2.0"
-spring = "7.1.0"
+spring = "7.1.1"
 jackson = "3.3.0"
 junit = "6.1.3"
 spotless = "8.10.4"
