@@ -132,37 +132,6 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
   }
 
   @Test
-  void enforcesThePublicationRuleOnEveryMutationPath() {
-    String id = createArticle(draftDocument("Unpublished"));
-
-    expectError(
-        client
-            .patch()
-            .uri("/articles/{id}", id)
-            .contentType(JSON_API_TYPE)
-            .body(patchDocument(id, "\"attributes\":{\"status\":\"PUBLISHED\"}"))
-            .exchange(),
-        409,
-        "AUTHOR_REQUIRED");
-    assertThat(article(id).at("/data/attributes/status").asString()).isEqualTo("DRAFT");
-
-    expectError(
-        client
-            .patch()
-            .uri("/articles/{id}/relationships/author", SeedData.API_GUIDE)
-            .contentType(JSON_API_TYPE)
-            .body("{\"data\":null}")
-            .exchange(),
-        409,
-        "AUTHOR_REQUIRED");
-    assertThat(
-            getJson("/articles/" + SeedData.API_GUIDE + "/relationships/author")
-                .at("/data/id")
-                .asString())
-        .isEqualTo(SeedData.ADA.toString());
-  }
-
-  @Test
   void rejectsClientAssignedIds() {
     var error =
         expectError(

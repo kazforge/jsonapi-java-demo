@@ -12,7 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Articles")
@@ -47,10 +48,10 @@ public class ArticleRelationshipController {
   @Operation(summary = "Set or clear the author")
   @ApiResponse(responseCode = "409", description = "Conflict")
   @PatchMapping("/author")
-  public ResponseEntity<Void> replaceAuthor(
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void replaceAuthor(
       @PathVariable("id") UUID id, @RequestBody JsonApiToOneRelationship author) {
     articleService.replaceAuthor(id, () -> linkage.authorId(author));
-    return ResponseEntity.noContent().build();
   }
 
   @Operation(summary = "List reviewer identifiers")
@@ -61,25 +62,25 @@ public class ArticleRelationshipController {
 
   @Operation(summary = "Replace all reviewers")
   @PatchMapping("/reviewers")
-  public ResponseEntity<Void> replaceReviewers(
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void replaceReviewers(
       @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {
     articleService.replaceReviewers(id, () -> linkage.personIds(reviewers));
-    return ResponseEntity.noContent().build();
   }
 
   @Operation(summary = "Add reviewers")
   @PostMapping("/reviewers")
-  public ResponseEntity<Void> addReviewers(
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void addReviewers(
       @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {
     articleService.addReviewers(id, () -> linkage.personIds(reviewers));
-    return ResponseEntity.noContent().build();
   }
 
   @Operation(summary = "Remove selected reviewers")
   @DeleteMapping("/reviewers")
-  public ResponseEntity<Void> removeReviewers(
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void removeReviewers(
       @PathVariable("id") UUID id, @RequestBody List<ResourceIdentifier> reviewers) {
     articleService.removeReviewers(id, linkage.personIds(reviewers));
-    return ResponseEntity.noContent().build();
   }
 }
