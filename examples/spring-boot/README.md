@@ -1,7 +1,8 @@
-# Spring Boot reference application
+# Publishing API with Spring Boot
 
-An article publishing API built with the JSON:API Spring Boot starter, Springdoc and PostgreSQL.
-The [version catalog](../../gradle/libs.versions.toml) lists the dependencies.
+A small article publishing service built with [jsonapi-java](https://jsonapi.kazforge.com/) and Spring
+Boot. Articles have authors and reviewers, so you can try related resources, compound documents,
+filtering and paging, partial updates and relationship endpoints in one place.
 
 ## Run locally
 
@@ -12,38 +13,42 @@ docker compose -f examples/spring-boot/compose.yaml up -d --wait
 ./gradlew :examples:spring-boot:bootRun
 ```
 
-Liquibase creates the schema and loads sample people and articles. Fetch the seeded articles with
-their authors and reviewers:
+Sample articles and people are available on startup. If port 5432 is already in use, prefix both
+commands with `POSTGRES_PORT=5433` (or another free port). To stop PostgreSQL and remove its data:
+
+```sh
+docker compose -f examples/spring-boot/compose.yaml down -v
+```
+
+## Try the API
+
+Fetch the sample articles with their authors and reviewers included:
 
 ```sh
 curl -fsS 'http://localhost:8080/articles?include=author,reviewers' \
   -H 'Accept: application/vnd.api+json'
 ```
 
-If port 5432 is busy, set `POSTGRES_PORT` for both commands. To stop PostgreSQL and delete the demo
-data, run `docker compose -f examples/spring-boot/compose.yaml down -v`.
+The response has the articles in `data` and the people in `included`. Browse every operation and
+schema in [Swagger UI](http://localhost:8080/swagger-ui/index.html), or read the generated document at
+[/v3/api-docs](http://localhost:8080/v3/api-docs).
 
-## Explore the API
-
-Browse operations and schemas in [Swagger UI](http://localhost:8080/swagger-ui/index.html), or read
-the generated document at [/v3/api-docs](http://localhost:8080/v3/api-docs).
-[`requests.http`](requests.http) has runnable examples for filtering and paging articles, creating
-and patching them, changing relationships, and triggering validation and conflict errors. Seeded
-UUIDs are defined as variables at the top of that file.
-
-Library guides:
-
-- [Resources](https://jsonapi.kazforge.com/core/1.3.1/resources/) and
-  [PATCH](https://jsonapi.kazforge.com/core/1.3.1/patches/) in Core
-- [Relationships](https://jsonapi.kazforge.com/spring/1.2.0/relationships/),
-  [queries and representation](https://jsonapi.kazforge.com/spring/1.2.0/queries-and-representation/),
-  and [validation and errors](https://jsonapi.kazforge.com/spring/1.2.0/validation-and-errors/) in Spring
-- [OpenAPI with Springdoc](https://jsonapi.kazforge.com/spring/1.2.0/springdoc/)
+[`requests.http`](requests.http) has more requests to send from your IDE: creating a draft, updating
+its title and body, clearing and restoring its author, and managing reviewers. It also includes
+requests that fail validation or conflict with a publishing rule, such as publishing without an
+author. Sample IDs are defined as variables at the top of the file.
 
 ## Test
+
+From the repository root, with Docker running:
 
 ```sh
 ./gradlew :examples:spring-boot:test
 ```
 
-The HTTP tests use PostgreSQL 17 through Testcontainers and require Docker.
+The tests start their own PostgreSQL database and exercise the API over HTTP.
+
+To build an API like this yourself, start with the library guides for
+[Core](https://jsonapi.kazforge.com/core/latest/) and
+[Spring](https://jsonapi.kazforge.com/spring/latest/), and the
+[Springdoc guide](https://jsonapi.kazforge.com/spring/latest/springdoc/) for OpenAPI.
