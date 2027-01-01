@@ -68,7 +68,7 @@ absent reviewers are idempotent. Removing linkage never deletes people.
   uses ordinary `String` and `ArticleStatus` fields for `title` and `status`.
   Java `null` means omitted. Explicit JSON `null` returns `400 UNSUPPORTED_ATTRIBUTE_VALUE`
   with a pointer to the attribute. A blank title still returns `400 INVALID_FIELD`.
-  [`PatchPresence`](https://jsonapi.kazforge.com/core/1.1.0/patches/#typed-update-presence)
+  [`PatchPresence`](https://jsonapi.kazforge.com/core/1.3.1/patches/#typed-update-presence)
   distinguishes omitted `body` and relationships from explicit updates and clears.
 - `GET /articles` accepts `filter[status]`, `sort=title,-status` and
   `page[number]`/`page[size]` (default 1/20, maximum 100). Sorting always breaks
@@ -92,5 +92,5 @@ loads requested people in one batch; mapping does not fetch people.
 
 The HTTP tests use PostgreSQL 17 through Testcontainers and require Docker.
 
-Library guides: [Typed resource references](https://jsonapi.kazforge.com/core/1.1.0/resources/#typed-resource-references) ·
-[Validation and errors](https://jsonapi.kazforge.com/spring/1.1.0/validation-and-errors/)
+Library guides: [Typed resource references](https://jsonapi.kazforge.com/core/1.3.1/resources/#typed-resource-references) ·
+[Validation and errors](https://jsonapi.kazforge.com/spring/1.2.0/validation-and-errors/)
