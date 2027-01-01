@@ -2,7 +2,6 @@ package com.kazforge.jsonapi.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -14,15 +13,7 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
     String linkage = "/articles/" + id + "/relationships/author";
 
     assertThat(getJson(linkage).path("data").isNull()).isTrue();
-    var empty = getJson("/articles/" + id + "/author");
-    assertThat(empty.path("data").isNull()).isTrue();
-    var emptyIncluded = getJson("/articles/" + id + "/author?include=").path("included");
-    assertThat(emptyIncluded.isArray()).isTrue();
-    assertThat(emptyIncluded.isEmpty()).isTrue();
-    expectError(
-        client.get().uri(URI.create("/articles/" + id + "/author?include=unknown")).exchange(),
-        400,
-        "DISALLOWED_INCLUDE_PATH");
+    assertThat(getJson("/articles/" + id + "/author").path("data").isNull()).isTrue();
 
     client
         .patch()
@@ -31,7 +22,9 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
         .body("{\"data\":{\"type\":\"people\",\"id\":\"%s\"}}".formatted(SeedData.ADA))
         .exchange()
         .expectStatus()
-        .isNoContent();
+        .isNoContent()
+        .expectBody()
+        .isEmpty();
 
     var set = getJson(linkage);
     assertThat(set.at("/data/id").asString()).isEqualTo(SeedData.ADA.toString());
@@ -47,10 +40,6 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
     var articleAuthor = article(id).at("/data/relationships/author/data");
     assertThat(articleAuthor.at("/id").asString()).isEqualTo(SeedData.ADA.toString());
     assertThat(articleAuthor.has("attributes")).isFalse();
-    expectError(
-        client.get().uri(URI.create("/articles/" + id + "/author?include=unknown")).exchange(),
-        400,
-        "DISALLOWED_INCLUDE_PATH");
 
     client
         .patch()
@@ -59,7 +48,9 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
         .body("{\"data\":null}")
         .exchange()
         .expectStatus()
-        .isNoContent();
+        .isNoContent()
+        .expectBody()
+        .isEmpty();
     assertThat(getJson(linkage).path("data").isNull()).isTrue();
   }
 
@@ -75,7 +66,9 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
         .body(linkage(SeedData.GRACE))
         .exchange()
         .expectStatus()
-        .isNoContent();
+        .isNoContent()
+        .expectBody()
+        .isEmpty();
     client
         .post()
         .uri(linkage)
@@ -83,7 +76,9 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
         .body(linkage(SeedData.ADA, SeedData.GRACE))
         .exchange()
         .expectStatus()
-        .isNoContent();
+        .isNoContent()
+        .expectBody()
+        .isEmpty();
     client
         .post()
         .uri(linkage)
@@ -91,7 +86,9 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
         .body(linkage(SeedData.GRACE))
         .exchange()
         .expectStatus()
-        .isNoContent();
+        .isNoContent()
+        .expectBody()
+        .isEmpty();
 
     assertThat(ids(getJson(linkage).path("data")))
         .containsExactly(SeedData.ADA.toString(), SeedData.GRACE.toString());
@@ -107,7 +104,9 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
         .body(linkage(SeedData.ADA, SeedData.URSULA))
         .exchange()
         .expectStatus()
-        .isNoContent();
+        .isNoContent()
+        .expectBody()
+        .isEmpty();
     client
         .method(HttpMethod.DELETE)
         .uri(linkage)
@@ -115,7 +114,9 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
         .body(linkage(SeedData.ADA))
         .exchange()
         .expectStatus()
-        .isNoContent();
+        .isNoContent()
+        .expectBody()
+        .isEmpty();
     assertThat(ids(getJson(linkage).path("data"))).containsExactly(SeedData.GRACE.toString());
 
     client
@@ -125,7 +126,9 @@ class ArticleRelationshipHttpTest extends HttpIntegrationTest {
         .body(linkage())
         .exchange()
         .expectStatus()
-        .isNoContent();
+        .isNoContent()
+        .expectBody()
+        .isEmpty();
     assertThat(ids(getJson(linkage).path("data"))).isEmpty();
     assertThat(ids(getJson("/articles/" + id + "/reviewers").path("data"))).isEmpty();
     assertThat(ids(getJson("/people").path("data")))

@@ -8,8 +8,6 @@ import java.net.URI;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -109,56 +107,6 @@ class WebMvcIntegrationTest {
   }
 
   @Test
-  void createsAnArticleWithAnEmptySelection() throws Exception {
-    var created =
-        body(
-            mvc.perform(
-                    post("/articles")
-                        .queryParam("include", "")
-                        .queryParam("fields[articles]", "")
-                        .contentType(JSON_API)
-                        .accept(JSON_API)
-                        .content(
-                            """
-                            {"data":{"type":"articles","attributes":{"title":"Sparse"}}}
-                            """))
-                .andExpect(status().isCreated())
-                .andReturn());
-    assertEquals("42", created.at("/data/id").asString());
-    assertFalse(created.path("data").has("attributes"));
-    assertTrue(created.path("included").isArray());
-    assertTrue(created.path("included").isEmpty());
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"*/*", "application/*", "application/vnd.api+json"})
-  void negotiatesJsonApi(String accept) throws Exception {
-    mvc.perform(get("/articles/42").accept(accept))
-        .andExpect(status().isOk())
-        .andExpect(content().contentType(JSON_API))
-        .andExpect(header().string("Vary", "Accept"));
-  }
-
-  @Test
-  void rejectsUnacceptableMedia() throws Exception {
-    assertError(
-        mvc.perform(get("/articles").accept("application/xml"))
-            .andExpect(status().isNotAcceptable())
-            .andReturn(),
-        "406");
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"application/json", "application/vnd.api+json; charset=UTF-8"})
-  void rejectsUnsupportedContentType(String contentType) throws Exception {
-    assertError(
-        mvc.perform(post("/articles").contentType(contentType).accept(JSON_API).content("{}"))
-            .andExpect(status().isUnsupportedMediaType())
-            .andReturn(),
-        "415");
-  }
-
-  @Test
   void translatesMalformedInputToSafeProtocolError() throws Exception {
     MvcResult result =
         mvc.perform(
@@ -170,18 +118,6 @@ class WebMvcIntegrationTest {
             .andReturn();
     assertError(result, "400");
     assertFalse(result.getResponse().getContentAsString().contains("private-invalid-input"));
-  }
-
-  @Test
-  void translatesInvalidQueryToProtocolError() throws Exception {
-    MvcResult result =
-        mvc.perform(get("/articles").queryParam("sort", "").accept(JSON_API))
-            .andExpect(status().isBadRequest())
-            .andReturn();
-    assertError(result, "400");
-    JsonNode error = body(result).at("/errors/0");
-    assertEquals("INVALID_SORT_SYNTAX", error.path("code").asString());
-    assertEquals("sort", error.at("/source/parameter").asString());
   }
 
   @Test

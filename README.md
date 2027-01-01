@@ -2,16 +2,33 @@
 
 [![Build](https://github.com/kazforge/jsonapi-java-demo/actions/workflows/build.yml/badge.svg)](https://github.com/kazforge/jsonapi-java-demo/actions/workflows/build.yml)
 
-Run examples of [jsonapi-java](https://jsonapi.kazforge.com/) with artifacts from Maven Central.
+Try out [jsonapi-java](https://jsonapi.kazforge.com/) with examples that use its published Maven Central
+artifacts. The main showcase is an article publishing API built with Spring Boot and PostgreSQL, with
+two smaller examples for Jackson 3 and Spring MVC without Boot.
 
-## Get started
+## Start with the publishing API
 
-[Run the Spring Boot reference app](examples/spring-boot/README.md#run-locally) with Java 21 and Docker Compose. The guide starts PostgreSQL and the app, then sends a request for articles with their authors and reviewers. Once that works, try creating and updating an article with [`requests.http`](examples/spring-boot/requests.http).
+You need JDK 21 and Docker with Compose. From the repository root, start PostgreSQL and the app:
 
-## Other examples
+```sh
+docker compose -f examples/spring-boot/compose.yaml up -d --wait
+./gradlew :examples:spring-boot:bootRun
+```
 
-- [Standalone Spring WebMVC](examples/spring-webmvc/README.md): wire the adapter without Boot and test it with MockMvc.
-- [Core with Jackson 3](examples/jackson3-basic/): map an article without Spring. Run `./gradlew :examples:jackson3-basic:run`.
+Sample articles and people are available on startup. Once the app is running, open
+[Swagger UI](http://localhost:8080/swagger-ui/index.html) or follow
+[`requests.http`](examples/spring-boot/requests.http) to create and update articles, change authors
+and reviewers, and try filter and page parameters. The
+[Spring Boot README](examples/spring-boot/README.md#run-locally) has a first `curl` request, tests
+and shutdown steps.
+
+## Smaller examples
+
+- [Core with Jackson 3](examples/jackson3-basic/): serialize and deserialize an annotated record
+  without Spring. Run `./gradlew :examples:jackson3-basic:run` to print the JSON:API document and the
+  record read back from it.
+- [Spring MVC without Boot](examples/spring-webmvc/README.md): wire the adapter into a small Spring MVC
+  app by hand and exercise it with MockMvc tests.
 
 ## Contribute
 

@@ -1,19 +1,23 @@
-# Spring WebMVC consumer
+# Spring MVC without Boot
 
-Wire the JSON:API adapter into Spring MVC without Boot. This example uses a `MockServletContext` and MockMvc instead of starting a server.
+A small example of using jsonapi-java's WebMVC adapter directly in a Spring MVC application. It pairs
+JSON:API article endpoints with ordinary MVC endpoints so you can see how `@JsonApiEndpoint` selects
+which controllers use JSON:API.
 
-## Test
+## Run the tests
 
-From the repository root with JDK 21:
+You need JDK 21 and no running server or database. From the repository root:
 
 ```sh
 ./gradlew :examples:spring-webmvc:test
 ```
 
-## Wiring
+The MockMvc tests in
+[`WebMvcIntegrationTest`](src/test/java/com/kazforge/jsonapi/demo/spring/WebMvcIntegrationTest.java)
+show single resources, collections and create requests with a `Location` header, plus JSON:API error
+responses for invalid input. The sample controller is stateless: it always returns article ID `42`
+and stores nothing.
 
-`WebMvcConfiguration` creates the Jackson 3 `JsonApi` runtime and registers the MVC adapter. Only controllers annotated with `@JsonApiEndpoint` opt in. Leave `consumes` and `produces` off those mappings: Spring would check them before the adapter negotiates JSON:API media types.
-
-The controller owns IDs and persistence. This example stores nothing and always assigns ID `42`.
-
-See the [standalone setup guide](https://jsonapi.kazforge.com/spring/1.2.0/getting-started/#configure-the-application) for the full setup and the [version catalog](../../gradle/libs.versions.toml) for dependencies.
+To wire your own Spring MVC application, follow the
+[Spring getting-started guide](https://jsonapi.kazforge.com/spring/latest/getting-started/) and
+compare it with [`WebMvcConfiguration`](src/main/java/com/kazforge/jsonapi/demo/spring/WebMvcConfiguration.java).

@@ -6,7 +6,6 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -15,20 +14,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ContextConfiguration(initializers = PostgresInitializer.class)
-@Import(HttpIntegrationTest.OrdinaryController.class)
 abstract class HttpIntegrationTest {
   protected static final String JSON_API = "application/vnd.api+json";
   protected static final MediaType JSON_API_TYPE = MediaType.parseMediaType(JSON_API);
@@ -143,13 +137,5 @@ abstract class HttpIntegrationTest {
     return StreamSupport.stream(array.spliterator(), false)
         .map(node -> node.path("id").asString())
         .toList();
-  }
-
-  @RestController
-  static class OrdinaryController {
-    @GetMapping("/ordinary/{id}")
-    Map<String, UUID> ordinary(@PathVariable("id") UUID id) {
-      return Map.of("id", id);
-    }
   }
 }

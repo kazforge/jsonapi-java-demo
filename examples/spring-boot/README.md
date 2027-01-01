@@ -1,6 +1,8 @@
-# Spring Boot reference application
+# Publishing API with Spring Boot
 
-An article publishing API built with the JSON:API Spring Boot starter and PostgreSQL. The [version catalog](../../gradle/libs.versions.toml) lists the dependencies.
+A small article publishing service built with [jsonapi-java](https://jsonapi.kazforge.com/) and Spring
+Boot. Articles have authors and reviewers, so you can try related resources, compound documents,
+filtering and paging, partial updates and relationship endpoints in one place.
 
 ## Run locally
 
@@ -11,86 +13,42 @@ docker compose -f examples/spring-boot/compose.yaml up -d --wait
 ./gradlew :examples:spring-boot:bootRun
 ```
 
-Once the app starts, fetch the seeded articles with their authors and reviewers:
+Sample articles and people are available on startup. If port 5432 is already in use, prefix both
+commands with `POSTGRES_PORT=5433` (or another free port). To stop PostgreSQL and remove its data:
+
+```sh
+docker compose -f examples/spring-boot/compose.yaml down -v
+```
+
+## Try the API
+
+Fetch the sample articles with their authors and reviewers included:
 
 ```sh
 curl -fsS 'http://localhost:8080/articles?include=author,reviewers' \
   -H 'Accept: application/vnd.api+json'
 ```
 
-Next, use [`requests.http`](requests.http) to filter the list, create a draft, update it, and change its relationships.
+The response has the articles in `data` and the people in `included`. Browse every operation and
+schema in [Swagger UI](http://localhost:8080/swagger-ui/index.html), or read the generated document at
+[/v3/api-docs](http://localhost:8080/v3/api-docs).
 
-Liquibase creates the schema and seeds the data. If port 5432 is busy, set `POSTGRES_PORT` for both startup commands. To stop PostgreSQL and delete the demo data, run:
-
-```sh
-docker compose -f examples/spring-boot/compose.yaml down -v
-```
-
-## OpenAPI 3.1
-
-The app documents its JSON:API endpoints with `jsonapi-java-springdoc`. Browse the
-Articles and People operations in [Swagger UI](http://localhost:8080/swagger-ui/index.html),
-or read the generated document at [/v3/api-docs](http://localhost:8080/v3/api-docs).
-
-## Seed data
-
-| Resource | ID | Notes |
-| --- | --- | --- |
-| Person | `11111111-1111-4111-8111-111111111111` | Ada Lovelace |
-| Person | `22222222-2222-4222-8222-222222222222` | Grace Hopper |
-| Person | `33333333-3333-4333-8333-333333333333` | Ursula K. Le Guin |
-| Article | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1` | Draft notes, draft, no author |
-| Article | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2` | API guide, published, Ada, reviewers Grace and Ursula |
-| Article | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3` | Editorial guide, published, Grace, reviewer Ada |
-
-## API
-
-| Path | Methods | Result |
-| --- | --- | --- |
-| `/articles` | `GET`, `POST` | Paged articles; create returns `201` and `Location` |
-| `/articles/{id}` | `GET`, `PATCH`, `DELETE` | Resource; PATCH returns `200`, DELETE `204` |
-| `/people`, `/people/{id}` | `GET` | Seeded people resources |
-| `/articles/{id}/author`, `/articles/{id}/reviewers` | `GET` | Related people resources |
-| `/articles/{id}/relationships/author` | `GET`, `PATCH` | To-one linkage; `{"data":null}` clears |
-| `/articles/{id}/relationships/reviewers` | `GET`, `PATCH`, `POST`, `DELETE` | Replace, add or remove to-many linkage |
-
-Relationship mutations return `204`. Adding existing reviewers and removing
-absent reviewers are idempotent. Removing linkage never deletes people.
-
-- Omit `data.id` on create; the server assigns a UUID.
-- `title` is required (maximum 200 characters), `body` is nullable and `status`
-  defaults to `DRAFT`. A published article requires an author; publishing without
-  one, or clearing the author while published, returns `409`.
-- Resource PATCH requires the addressed type and an exact, case-sensitive ID
-  match. Omit members to leave them unchanged. Use `null` to clear `body` or
-  `author`, and `[]` to clear reviewers.
-- The [PATCH DTO](src/main/java/com/kazforge/jsonapi/demo/dto/ArticlePatchRequest.java)
-  uses ordinary `String` and `ArticleStatus` fields for `title` and `status`.
-  Java `null` means omitted. Explicit JSON `null` returns `400 UNSUPPORTED_ATTRIBUTE_VALUE`
-  with a pointer to the attribute. A blank title still returns `400 INVALID_FIELD`.
-  [`PatchPresence`](https://jsonapi.kazforge.com/core/1.3.1/patches/#typed-update-presence)
-  distinguishes omitted `body` and relationships from explicit updates and clears.
-- `GET /articles` accepts `filter[status]`, `sort=title,-status` and
-  `page[number]`/`page[size]` (default 1/20, maximum 100). Sorting always breaks
-  ties by ID. `meta.total` counts matches and page links preserve the rest of the
-  query.
-- `include=author,reviewers` is explicitly allowed. `fields[articles]` and
-  `fields[people]` apply sparse fieldsets. Relationship linkage endpoints return
-  identifiers; related-resource endpoints return complete people.
-- `GET /articles/{id}/author` returns `200 {"data":null}` for an article with no
-  author and `404` for a missing article.
-
-Article requests bind typed person references to UUIDs. Responses use
-ID-only references for linkage and complete people for includes. The application
-loads requested people in one batch; mapping does not fetch people.
+[`requests.http`](requests.http) has more requests to send from your IDE: creating a draft, updating
+its title and body, clearing and restoring its author, and managing reviewers. It also includes
+requests that fail validation or conflict with a publishing rule, such as publishing without an
+author. Sample IDs are defined as variables at the top of the file.
 
 ## Test
+
+From the repository root, with Docker running:
 
 ```sh
 ./gradlew :examples:spring-boot:test
 ```
 
-The HTTP tests use PostgreSQL 17 through Testcontainers and require Docker.
+The tests start their own PostgreSQL database and exercise the API over HTTP.
 
-Library guides: [Typed resource references](https://jsonapi.kazforge.com/core/1.3.1/resources/#typed-resource-references) ·
-[Validation and errors](https://jsonapi.kazforge.com/spring/1.2.0/validation-and-errors/)
+To build an API like this yourself, start with the library guides for
+[Core](https://jsonapi.kazforge.com/core/latest/) and
+[Spring](https://jsonapi.kazforge.com/spring/latest/), and the
+[Springdoc guide](https://jsonapi.kazforge.com/spring/latest/springdoc/) for OpenAPI.
