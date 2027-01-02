@@ -14,9 +14,9 @@ You need JDK 21 and no running server or database. From the repository root:
 
 The MockMvc tests in
 [`WebMvcIntegrationTest`](src/test/java/com/kazforge/jsonapi/demo/spring/WebMvcIntegrationTest.java)
-show single resources, collections and create requests with a `Location` header, plus JSON:API error
-responses for invalid input. The sample controller is stateless: it always returns article ID `42`
-and stores nothing.
+show single resources, collections, and create requests that return `201 Created` with a `Location`
+header. The stateless controller supplies article ID `42`, and the adapter rejects a client-supplied
+`data.id` with a JSON:API `403 Forbidden` response.
 
 To wire your own Spring MVC application, follow the
 [Spring getting-started guide](https://jsonapi.kazforge.com/spring/latest/getting-started/) and

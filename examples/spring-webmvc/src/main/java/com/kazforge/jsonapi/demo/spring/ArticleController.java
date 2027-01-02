@@ -26,7 +26,9 @@ public final class ArticleController {
   }
 
   @PostMapping("/articles")
-  public ResponseEntity<Article> create(@RequestBody Article input, HttpServletRequest request) {
+  @JsonApiEndpoint(allowClientGeneratedIds = false)
+  public ResponseEntity<Article> create(
+      @RequestBody ArticleCreateRequest input, HttpServletRequest request) {
     Article article = new Article("42", input.title());
     URI location =
         UriComponentsBuilder.fromPath(request.getRequestURI())
