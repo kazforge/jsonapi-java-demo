@@ -83,6 +83,27 @@ class WebMvcIntegrationTest {
   }
 
   @Test
+  void rejectsClientIdBeforeBindingTheCreateDto() throws Exception {
+    // An object cannot bind to the create DTO's String title.
+    MvcResult result =
+        mvc.perform(
+                post("/articles")
+                    .contentType(JSON_API)
+                    .accept(JSON_API)
+                    .content(
+                        """
+                        {"data":{"type":"articles","id":"client-id","attributes":{"title":{}}}}
+                        """))
+            .andExpect(status().isForbidden())
+            .andReturn();
+    JsonNode error = assertError(result, "403");
+    assertEquals("CLIENT_GENERATED_ID_NOT_ALLOWED", error.path("code").asString());
+    assertEquals("Client-generated IDs are not allowed", error.path("title").asString());
+    assertEquals("/data/id", error.at("/source/pointer").asString());
+    assertFalse(error.has("detail"));
+  }
+
+  @Test
   void followsCreatedArticleLocationWithTheOriginalEncodedPath() throws Exception {
     var created =
         mvc.perform(
@@ -150,11 +171,13 @@ class WebMvcIntegrationTest {
     return mapper.readTree(result.getResponse().getContentAsByteArray());
   }
 
-  private void assertError(MvcResult result, String status) {
+  private JsonNode assertError(MvcResult result, String status) {
     assertEquals(JSON_API, result.getResponse().getContentType());
-    JsonNode error = body(result);
-    assertTrue(error.path("errors").isArray());
-    assertEquals(status, error.at("/errors/0/status").asString());
-    assertFalse(error.has("data"));
+    JsonNode document = body(result);
+    assertFalse(document.has("data"));
+    assertTrue(document.path("errors").isArray());
+    JsonNode error = document.at("/errors/0");
+    assertEquals(status, error.path("status").asString());
+    return error;
   }
 }
