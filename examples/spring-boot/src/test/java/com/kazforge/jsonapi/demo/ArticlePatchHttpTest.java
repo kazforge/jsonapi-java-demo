@@ -2,10 +2,111 @@ package com.kazforge.jsonapi.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 class ArticlePatchHttpTest extends HttpIntegrationTest {
+  @Test
+  void updatesOnlyTheArticleWithMatchingIdentity() {
+    String id = createArticle(draftDocument("Original title"));
+    String otherId = createArticle(draftDocument("Other article"));
+    var other = article(otherId).path("data");
+
+    var response =
+        client
+            .patch()
+            .uri("/articles/{id}", id)
+            .contentType(JSON_API_TYPE)
+            .body(patchDocument(id, "\"attributes\":{\"title\":\"Updated title\"}"))
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .returnResult();
+
+    assertThat(json(response).at("/data/id").asString()).isEqualTo(id);
+    assertThat(article(id).at("/data/attributes/title").asString()).isEqualTo("Updated title");
+    assertThat(article(otherId).path("data")).isEqualTo(other);
+  }
+
+  @Test
+  void rejectsIdentityMismatchesWithoutChangingEitherArticle() {
+    String id = SeedData.DRAFT_NOTES.toString();
+    String otherId = SeedData.API_GUIDE.toString();
+    var original = article(id).path("data");
+    var other = article(otherId).path("data");
+    String update = "\"attributes\":{\"title\":\"Wrong identity\"}";
+    String wrongType =
+        """
+        {"data":{"type":"people","id":"%s",%s}}
+        """
+            .formatted(id, update);
+
+    for (String document : List.of(patchDocument(otherId, update), wrongType)) {
+      expectError(
+          client
+              .patch()
+              .uri("/articles/{id}", id)
+              .contentType(JSON_API_TYPE)
+              .body(document)
+              .exchange(),
+          409,
+          "ENDPOINT_IDENTITY_MISMATCH");
+    }
+
+    expectError(
+        client
+            .patch()
+            .uri("/articles/{id}", id.toUpperCase(Locale.ROOT))
+            .contentType(JSON_API_TYPE)
+            .body(patchDocument(id, update))
+            .exchange(),
+        409,
+        "ENDPOINT_IDENTITY_MISMATCH");
+
+    assertThat(article(id).path("data")).isEqualTo(original);
+    assertThat(article(otherId).path("data")).isEqualTo(other);
+  }
+
+  @Test
+  void checksWireIdentityBeforeConvertingMalformedUuids() {
+    String id = SeedData.DRAFT_NOTES.toString();
+    String malformedId = "not-a-uuid";
+    var original = article(id).path("data");
+    String update = "\"attributes\":{\"title\":\"Malformed identity\"}";
+
+    expectError(
+        client
+            .patch()
+            .uri("/articles/{id}", malformedId)
+            .contentType(JSON_API_TYPE)
+            .body(patchDocument(id, update))
+            .exchange(),
+        409,
+        "ENDPOINT_IDENTITY_MISMATCH");
+    expectError(
+        client
+            .patch()
+            .uri("/articles/{id}", id)
+            .contentType(JSON_API_TYPE)
+            .body(patchDocument(malformedId, update))
+            .exchange(),
+        409,
+        "ENDPOINT_IDENTITY_MISMATCH");
+    expectError(
+        client
+            .patch()
+            .uri("/articles/{id}", malformedId)
+            .contentType(JSON_API_TYPE)
+            .body(patchDocument(malformedId, update))
+            .exchange(),
+        400,
+        "IDENTIFIER_CONVERSION_FAILED");
+
+    assertThat(article(id).path("data")).isEqualTo(original);
+  }
+
   @Test
   void keepsOmittedMembersAndClearsWithNullAndEmptyValues() {
     String id =
@@ -99,16 +200,6 @@ class ArticlePatchHttpTest extends HttpIntegrationTest {
             400,
             "INVALID_FIELD");
     assertThat(blankTitle.at("/source/pointer").asString()).isEqualTo("/data/attributes/title");
-
-    expectError(
-        client
-            .patch()
-            .uri("/articles/{id}", id.toUpperCase(Locale.ROOT))
-            .contentType(JSON_API_TYPE)
-            .body(patchDocument(id, "\"attributes\":{\"title\":\"Wrong spelling\"}"))
-            .exchange(),
-        409,
-        "ENDPOINT_IDENTITY_MISMATCH");
 
     String missingReviewer =
         """

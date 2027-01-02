@@ -59,9 +59,8 @@ public class ArticleService {
   }
 
   @Transactional
-  public ArticleResource update(
-      UUID id, ArticlePatchRequest request, RepresentationSelection selection) {
-    ArticleEntity article = lock(id);
+  public ArticleResource update(ArticlePatchRequest request, RepresentationSelection selection) {
+    ArticleEntity article = lock(request.id());
     articleMapper.applyPatchAttributes(request, article);
     if (request.author() instanceof PatchPresence.Present(var author)) {
       article.assignAuthor(resolveAuthor(author == null ? null : author.id()));
