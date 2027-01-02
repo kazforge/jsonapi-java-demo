@@ -7,6 +7,7 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.dialect.Dialects;
 import java.util.HashMap;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
@@ -58,6 +59,46 @@ class OpenApiHttpTest extends HttpIntegrationTest {
   }
 
   @Test
+  void documentsResourcePatchPathParameterAndPayloads() {
+    var docs = apiDocs();
+    var path = docs.at("/paths/~1articles~1{id}");
+    var patch = path.path("patch");
+    var pathParameters =
+        Stream.concat(path.path("parameters").valueStream(), patch.path("parameters").valueStream())
+            .filter(parameter -> parameter.path("in").asString().equals("path"))
+            .toList();
+    assertThat(pathParameters)
+        .singleElement()
+        .satisfies(
+            parameter -> {
+              assertThat(parameter.path("name").asString()).isEqualTo("id");
+              assertThat(parameter.path("required").asBoolean()).isTrue();
+              assertThat(parameter.at("/schema/type").asString()).isEqualTo("string");
+            });
+
+    String id = createArticle(draftDocument("OpenAPI patch"));
+    String document = patchDocument(id, "\"attributes\":{\"title\":\"OpenAPI patch updated\"}");
+    assertValid(
+        docs,
+        patch.at("/requestBody/content").path(JSON_API).path("schema"),
+        jsonMapper.readTree(document));
+
+    var updated =
+        client
+            .patch()
+            .uri("/articles/{id}", id)
+            .contentType(JSON_API_TYPE)
+            .body(document)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .returnResult();
+    assertValid(
+        docs, patch.at("/responses/200/content").path(JSON_API).path("schema"), json(updated));
+  }
+
+  @Test
   void validatesRealResponsesAndErrorsAgainstDocumentedSchemas() {
     var docs = apiDocs();
     var paths = docs.path("paths");
@@ -91,7 +132,10 @@ class OpenApiHttpTest extends HttpIntegrationTest {
             .returnResult();
     var conflictBody = json(conflict);
     assertThat(conflictBody.at("/errors/0/code").asString()).isEqualTo("AUTHOR_REQUIRED");
-    assertValid(docs, docs.at("/components/schemas/JsonApi.ErrorDocument"), conflictBody);
+    assertValid(
+        docs,
+        paths.at("/~1articles~1{id}/patch/responses/409/content").path(JSON_API).path("schema"),
+        conflictBody);
   }
 
   @Test
@@ -157,6 +201,7 @@ class OpenApiHttpTest extends HttpIntegrationTest {
   }
 
   private void assertValid(JsonNode docs, JsonNode schema, JsonNode document) {
+    assertThat(schema.isObject()).isTrue();
     var root = jsonMapper.createObjectNode();
     root.putArray("allOf").add(schema);
     root.set("components", docs.path("components"));

@@ -88,10 +88,8 @@ public class ArticleController {
   @PatchMapping("/{id}")
   @JsonApiPatchTarget(ArticleResource.TYPE)
   public ArticleResource update(
-      @PathVariable("id") UUID id,
-      @Valid @RequestBody ArticlePatchRequest request,
-      JsonApiRequestContext context) {
-    return articleService.update(id, request, context.representationSelection());
+      @Valid @RequestBody ArticlePatchRequest request, JsonApiRequestContext context) {
+    return articleService.update(request, context.representationSelection());
   }
 
   @Operation(summary = "Delete an article")
