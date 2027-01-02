@@ -1,5 +1,6 @@
 package com.kazforge.jsonapi.demo.controller;
 
+import com.kazforge.jsonapi.api.JsonApi;
 import com.kazforge.jsonapi.core.model.ResourceIdentifier;
 import com.kazforge.jsonapi.core.validation.PrimaryDataContext;
 import com.kazforge.jsonapi.demo.mapper.PersonLinkageMapper;
@@ -8,6 +9,8 @@ import com.kazforge.jsonapi.demo.service.ArticleService;
 import com.kazforge.jsonapi.spring.webmvc.JsonApiEndpoint;
 import com.kazforge.jsonapi.spring.webmvc.document.JsonApiToOneRelationship;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
@@ -46,7 +49,13 @@ public class ArticleRelationshipController {
   }
 
   @Operation(summary = "Set or clear the author")
-  @ApiResponse(responseCode = "409", description = "Conflict")
+  @ApiResponse(
+      responseCode = "409",
+      description = "Conflict",
+      content =
+          @Content(
+              mediaType = JsonApi.MEDIA_TYPE,
+              examples = @ExampleObject(value = ArticleController.PUBLICATION_CONFLICT_EXAMPLE)))
   @PatchMapping("/author")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void replaceAuthor(
