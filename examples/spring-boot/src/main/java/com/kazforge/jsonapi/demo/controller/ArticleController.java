@@ -1,5 +1,6 @@
 package com.kazforge.jsonapi.demo.controller;
 
+import com.kazforge.jsonapi.api.JsonApi;
 import com.kazforge.jsonapi.demo.dto.ArticleCreateRequest;
 import com.kazforge.jsonapi.demo.dto.ArticlePatchRequest;
 import com.kazforge.jsonapi.demo.dto.ArticleQuery;
@@ -14,6 +15,8 @@ import com.kazforge.jsonapi.spring.webmvc.document.JsonApiResponse;
 import com.kazforge.jsonapi.spring.webmvc.request.JsonApiQueryParams;
 import com.kazforge.jsonapi.spring.webmvc.request.JsonApiRequestContext;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,6 +42,11 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequestMapping("/articles")
 @JsonApiEndpoint
 public class ArticleController {
+  static final String PUBLICATION_CONFLICT_EXAMPLE =
+      """
+      {"errors":[{"status":"409","code":"AUTHOR_REQUIRED","title":"A published article requires an author"}]}
+      """;
+
   private final ArticleService articleService;
   private final ArticleReader articleReader;
   private final ArticleCollectionAssembler collectionAssembler;
@@ -61,7 +69,13 @@ public class ArticleController {
   }
 
   @Operation(summary = "Create an article")
-  @ApiResponse(responseCode = "409", description = "Conflict")
+  @ApiResponse(
+      responseCode = "409",
+      description = "Conflict",
+      content =
+          @Content(
+              mediaType = JsonApi.MEDIA_TYPE,
+              examples = @ExampleObject(value = PUBLICATION_CONFLICT_EXAMPLE)))
   @PostMapping
   @JsonApiEndpoint(allowClientGeneratedIds = false)
   public ResponseEntity<ArticleResource> create(
@@ -84,7 +98,13 @@ public class ArticleController {
   }
 
   @Operation(summary = "Update selected article fields")
-  @ApiResponse(responseCode = "409", description = "Conflict")
+  @ApiResponse(
+      responseCode = "409",
+      description = "Conflict",
+      content =
+          @Content(
+              mediaType = JsonApi.MEDIA_TYPE,
+              examples = @ExampleObject(value = PUBLICATION_CONFLICT_EXAMPLE)))
   @PatchMapping("/{id}")
   @JsonApiPatchTarget(ArticleResource.TYPE)
   public ArticleResource update(

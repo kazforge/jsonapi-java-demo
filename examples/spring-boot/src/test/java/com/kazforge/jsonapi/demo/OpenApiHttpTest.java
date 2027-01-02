@@ -130,8 +130,24 @@ class OpenApiHttpTest extends HttpIntegrationTest {
             .isEqualTo(409)
             .expectBody()
             .returnResult();
+    assertThat(conflict.getResponseHeaders().getContentType()).isEqualTo(JSON_API_TYPE);
     var conflictBody = json(conflict);
     assertThat(conflictBody.at("/errors/0/code").asString()).isEqualTo("AUTHOR_REQUIRED");
+    for (var pointer :
+        List.of(
+            "/~1articles/post/responses/409",
+            "/~1articles~1{id}/patch/responses/409",
+            "/~1articles~1{id}~1relationships~1author/patch/responses/409")) {
+      var response = paths.at(pointer);
+      assertThat(response.path("description").asString()).isEqualTo("Conflict");
+      var content = response.path("content");
+      assertThat(content.propertyNames()).containsExactly(JSON_API);
+      var media = content.path(JSON_API);
+      assertThat(media.path("schema").path("$ref").asString())
+          .isEqualTo("#/components/schemas/JsonApi.ErrorDocument");
+      assertThat(media.path("example")).isEqualTo(conflictBody);
+      assertThat(media.has("examples")).isFalse();
+    }
     assertValid(
         docs,
         paths.at("/~1articles~1{id}/patch/responses/409/content").path(JSON_API).path("schema"),
@@ -162,16 +178,6 @@ class OpenApiHttpTest extends HttpIntegrationTest {
                   .asString())
           .isEqualTo("#/components/schemas/JsonApi.ErrorDocument");
     }
-    var authorResponses = paths.at("/~1articles~1{id}~1relationships~1author/patch/responses");
-    assertThat(
-            authorResponses
-                .path("409")
-                .path("content")
-                .path(JSON_API)
-                .path("schema")
-                .path("$ref")
-                .asString())
-        .isEqualTo("#/components/schemas/JsonApi.ErrorDocument");
 
     String id = createArticle(draftDocument("Relationship bodyless 204"));
     client
